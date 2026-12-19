@@ -44,7 +44,7 @@ label{display:block;font-weight:600;margin:14px 0 6px}
 #alert{display:none;background:var(--seek);color:#fff;font-weight:700;border-radius:10px;padding:8px 12px;margin:4px 0 8px}
 #setup{display:none}
 #setup .row{margin-top:6px}
-#setup small{opacity:.8}
+#setup small{opacity:.8;display:block;margin-top:2px}
 #players{list-style:none;margin:0 0 8px;padding:0}
 #players li{display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid #ffffff1f}
 .dot{width:14px;height:14px;border-radius:50%;flex:none}
@@ -111,7 +111,7 @@ label{display:block;font-weight:600;margin:14px 0 6px}
       <small id="shapeHelp"></small>
       <div class="btns" style="margin-top:6px"><button id="delPt" class="ghost" style="display:none">Poista valittu piste</button></div>
       <div class="row">
-        <div><label for="dur">Kesto</label><select id="dur"><option value="5">5 min (testi)</option><option value="15">15 min</option><option value="30" selected>30 min</option><option value="45">45 min</option><option value="60">60 min</option></select></div>
+        <div><label for="dur">Kesto (min)</label><input id="dur" type="number" inputmode="numeric" min="1" max="600" step="1" value="30"></div>
         <div><label for="head">Etumatka</label><select id="head"><option value="0.5">30 s</option><option value="1">1 min</option><option value="2" selected>2 min</option><option value="3">3 min</option></select></div>
       </div>
       <div class="row">
@@ -119,7 +119,7 @@ label{display:block;font-weight:600;margin:14px 0 6px}
         <div><label for="mode">Kiinni jäänyt</label><select id="mode"><option value="classic">Putoaa pelistä</option><option value="infect">Muuttuu etsijäksi</option></select></div>
       </div>
       <div class="row">
-        <div><label for="pingEvery">Pakenijat paljastetaan</label><select id="pingEvery"><option value="1">1 min välein</option><option value="2">2 min välein</option><option value="3" selected>3 min välein</option><option value="5">5 min välein</option><option value="10">10 min välein</option><option value="0">Ei koskaan</option></select></div>
+        <div><label for="pingEvery">Paljastusväli (s)</label><input id="pingEvery" type="number" inputmode="numeric" min="0" max="3600" step="1" value="180"><small>0 = ei koskaan</small></div>
         <div><label for="pingMode">Paljastuksessa näkyy</label><select id="pingMode"><option value="0">Sen hetken sijainti</option><option value="15">Live-sijainti 15 s</option><option value="30">Live-sijainti 30 s</option><option value="60">Live-sijainti 60 s</option></select></div>
       </div>
       <div class="btns" style="margin:12px 0"><button id="centerMe" class="ghost">Alue minun kohdalleni</button><button id="startBtn">Aloita peli</button></div>
@@ -251,7 +251,7 @@ const pingInterval = () => (state.pingEvery ?? 3) * 60000;
 function liveReveal(now){
   if (!running() || !state.liveSec || !state.pingEvery) return 0;
   const { t0 } = times(), pi = pingInterval(); if (now < t0 + pi) return 0;
-  const since = (now - t0) % pi; return since < state.liveSec*1000 ? state.liveSec*1000 - since : 0;
+  const since = (now - t0) % pi, win = Math.min(state.liveSec*1000, pi - 1000); return since < win ? win - since : 0;
 }
 function runnersLeft(){
   let n = roleOf(myId)==='runner' ? 1 : 0;
@@ -300,7 +300,7 @@ function ensureDraft(){
 function publishLobby(rebuild){
   if (!isHost() || !draft) return;
   const s = { phase:'lobby', host:myId, zone:draft, endC:{ lat:draft.lat, lng:draft.lng },
-    dur:+$('dur').value, head:+$('head').value, mode:$('mode').value, ...revealSettings(), seekers:[], startAt:0 };
+    dur:durMin(), head:+$('head').value, mode:$('mode').value, ...revealSettings(), seekers:[], startAt:0 };
   setState(s); pub('state', s, true);
   if (rebuild !== false) buildEditor();
 }
@@ -361,8 +361,13 @@ function buildEditor(){
     m.on('click', () => { const pts = [...draft.pts]; pts.splice(i+1, 0, midOf(i)); draft = polyMeta(pts); selPt = i+1; publishLobby(true); });
   });
 }
-const revealSettings = () => ({ pingEvery:+$('pingEvery').value, liveSec:+$('pingMode').value });
+// Typed numbers are clamped to sensible limits; the reveal interval is typed in seconds and kept in minutes.
+const clampNum = (id, lo, hi, dflt) => { const v = Math.round(+$(id).value); return Number.isFinite(v) && $(id).value !== '' ? Math.min(hi, Math.max(lo, v)) : dflt; };
+const durMin = () => clampNum('dur', 1, 600, 30);
+const revealSettings = () => { const sec = clampNum('pingEvery', 0, 3600, 180); return { pingEvery: sec ? Math.max(10, sec)/60 : 0, liveSec:+$('pingMode').value }; };
 ['dur','head','mode','pingEvery','pingMode'].forEach(id => $(id).addEventListener('change', () => publishLobby(false)));
+$('dur').addEventListener('change', () => { $('dur').value = durMin(); });
+$('pingEvery').addEventListener('change', () => { const sec = clampNum('pingEvery', 0, 3600, 180); $('pingEvery').value = sec ? Math.max(10, sec) : 0; });
 $('centerMe').addEventListener('click', () => {
   if (!myPos) return toast('Sijaintiasi ei ole vielä löytynyt.');
   draft = draft && draft.type==='poly'
@@ -380,7 +385,7 @@ $('startBtn').addEventListener('click', () => {
   while (seekers.length < n) seekers.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0]);
   const endC = pickEnd(draft);
   const s = { phase:'running', host:myId, zone:draft, endC,
-    dur:+$('dur').value, head:+$('head').value, mode:$('mode').value, ...revealSettings(), seekers, startAt:Date.now()+2000 };
+    dur:durMin(), head:+$('head').value, mode:$('mode').value, ...revealSettings(), seekers, startAt:Date.now()+2000 };
   caught = false; send();
   setState(s); pub('state', s, true); buildEditor();
 });
