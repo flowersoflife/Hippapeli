@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Hippapeli – sijaintitesti</title>
+<meta name="theme-color" content="#0f3d2e">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+:root{--bg:#0f3d2e;--ink:#f4f1e8;--acc:#ffb703;--me:#ffb703;--other:#3fa7ff;--card:#14523d}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button,input{font:inherit}
+button{min-height:44px;border:0;border-radius:12px;padding:0 18px;background:var(--acc);color:#1b1b1b;font-weight:700;cursor:pointer}
+button.ghost{background:transparent;color:var(--ink);border:2px solid #ffffff55}
+input{min-height:48px;width:100%;border-radius:12px;border:2px solid #ffffff44;background:#0b2e22;color:var(--ink);padding:0 14px;font-size:18px}
+input:focus,button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+#lobby{max-width:460px;margin:0 auto;padding:max(24px,env(safe-area-inset-top)) 20px 32px}
+h1{font-size:40px;line-height:1.05;margin:8px 0 6px}
+.sub{opacity:.85;margin:0 0 24px}
+label{display:block;font-weight:600;margin:18px 0 6px}
+.row{display:flex;gap:10px}
+.row>*{flex:1}
+.err{color:#ffb4a8;min-height:1.4em;margin-top:12px}
+.note{font-size:13px;opacity:.7;margin-top:28px}
+#game{display:none;height:100%;flex-direction:column}
+#bar{display:flex;align-items:center;gap:10px;padding:calc(8px + env(safe-area-inset-top)) 12px 8px;background:var(--bg)}
+#bar .code{font-weight:800;font-size:20px;letter-spacing:.08em}
+#bar .grow{flex:1}
+#status{font-size:13px;opacity:.85}
+#map{flex:1;min-height:0}
+#panel{background:var(--bg);padding:8px 12px calc(10px + env(safe-area-inset-bottom))}
+#players{list-style:none;margin:0 0 8px;padding:0;max-height:30vh;overflow:auto}
+#players li{display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid #ffffff1f}
+.dot{width:14px;height:14px;border-radius:50%;flex:none}
+.pname{font-weight:700;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pinfo{font-size:13px;opacity:.85;text-align:right}
+.stale{opacity:.45}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.btns button{flex:1}
+.lbl{background:#1b1b1b;color:#fff;border:0;border-radius:8px;font-weight:700;padding:2px 6px;box-shadow:none}
+.lbl::before{display:none}
+#toast{position:fixed;left:50%;bottom:30%;transform:translateX(-50%);background:#1b1b1b;color:#fff;padding:10px 16px;border-radius:12px;display:none;z-index:2000}
+</style>
+</head>
+<body>
+
+<section id="lobby">
+  <h1>Hippapeli</h1>
+  <p class="sub">Sijaintitesti: liity samaan peliin koodilla, niin näette toistenne sijainnin kartalla.</p>
+  <label for="name">Nimesi</label>
+  <input id="name" maxlength="16" autocomplete="nickname" placeholder="esim. Veikko">
+  <label for="code">Pelin koodi</label>
+  <input id="code" maxlength="6" autocapitalize="characters" placeholder="Jätä tyhjäksi, niin luodaan uusi">
+  <div class="row" style="margin-top:20px">
+    <button id="join">Liity / luo peli</button>
+  </div>
+  <div class="err" id="err"></div>
+  <p class="note">Testiversio. Sijainnit kulkevat julkisen testipalvelimen kautta, ja ne näkee kuka tahansa, joka tietää pelin koodin. Pidä sivu auki ja näyttö päällä pelin ajan.</p>
+</section>
+
+<section id="game">
+  <div id="bar">
+    <span>Peli</span><span class="code" id="gcode"></span>
+    <span class="grow"></span>
+    <span id="status">Yhdistetään…</span>
+  </div>
+  <div id="map"></div>
+  <div id="panel">
+    <ul id="players"></ul>
+    <div class="btns">
+      <button id="share">Jaa linkki</button>
+      <button id="center" class="ghost">Keskitä</button>
+      <button id="leave" class="ghost">Poistu</button>
+    </div>
+  </div>
+</section>
+<div id="toast"></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/mqtt@5.16.1/dist/mqtt.min.js"></script>
+<script>
+{
+const BROKERS = ['wss://broker.hivemq.com:8884/mqtt', 'wss://broker.emqx.io:8084/mqtt'];
+const PREFIX = 'hippapeli-test/v1/';
+const STALE_MS = 30000, SEND_EVERY_MS = 5000;
+const COLORS = ['#3fa7ff','#ff5c8a','#7bd389','#c58cff','#ff8c42','#4dd0e1','#f06292','#aed581'];
+const $ = id => document.getElementById(id);
+
+const store = {
+  get(k){ try { return localStorage.getItem(k) } catch { return null } },
+  set(k,v){ try { localStorage.setItem(k,v) } catch {} }
+};
+let myId = store.get('hp_id');
+if (!myId) { myId = Math.random().toString(36).slice(2,10); store.set('hp_id', myId); }
+$('name').value = store.get('hp_name') || '';
+const hashCode = location.hash.replace('#','').toUpperCase().replace(/[^A-Z0-9]/g,'');
+if (hashCode) $('code').value = hashCode;
+
+let client = null, code = '', myName = '', myPos = null, watchId = null, sendTimer = null, wakeLock = null;
+let map = null, firstFix = true, gpsOk = false;
+const players = new Map(); // id -> {name, lat, lng, acc, t, marker, circle, color}
+
+function toast(msg){ const t=$('toast'); t.textContent=msg; t.style.display='block'; clearTimeout(toast.h); toast.h=setTimeout(()=>t.style.display='none',2200); }
+function newCode(){ const a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s=''; for(let i=0;i<4;i++) s+=a[Math.floor(Math.random()*a.length)]; return s; }
+function colorFor(id){ let h=0; for(const c of id) h=(h*31+c.charCodeAt(0))>>>0; return COLORS[h%COLORS.length]; }
+function dist(a,b){ const R=6371000, r=x=>x*Math.PI/180; const dLat=r(b.lat-a.lat), dLng=r(b.lng-a.lng);
+  const s=Math.sin(dLat/2)**2+Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(dLng/2)**2; return 2*R*Math.asin(Math.sqrt(s)); }
+function fmtDist(m){ return m<1000 ? Math.round(m)+' m' : (m/1000).toFixed(1)+' km'; }
+function ago(t){ const s=Math.max(0,Math.round((Date.now()-t)/1000)); return s<5?'nyt':s<60?s+' s sitten':Math.round(s/60)+' min sitten'; }
+
+$('join').addEventListener('click', start);
+$('code').addEventListener('keydown', e => { if (e.key==='Enter') start(); });
+
+function start(){
+  myName = $('name').value.trim().slice(0,16);
+  if (!myName) { $('err').textContent = 'Kirjoita ensin nimesi.'; $('name').focus(); return; }
+  if (!('geolocation' in navigator)) { $('err').textContent = 'Tämä selain ei tue sijaintia.'; return; }
+  store.set('hp_name', myName);
+  code = ($('code').value.trim().toUpperCase().replace(/[^A-Z0-9]/g,'')) || newCode();
+  history.replaceState(null,'','#'+code);
+  $('gcode').textContent = code;
+  $('lobby').style.display='none'; $('game').style.display='flex';
+  initMap(); startGps(); connect(0); keepAwake();
+}
+
+function initMap(){
+  if (map) return;
+  map = L.map('map', { zoomControl:true }).setView([60.17,24.94], 15);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom:19, attribution:'© OpenStreetMap' }).addTo(map);
+}
+
+function startGps(){
+  setStatus('Haetaan sijaintia…');
+  watchId = navigator.geolocation.watchPosition(p => {
+    myPos = { lat:p.coords.latitude, lng:p.coords.longitude, acc:Math.round(p.coords.accuracy) };
+    upsert(myId, { name:myName, ...myPos, t:Date.now() });
+    if (firstFix) { map.setView([myPos.lat,myPos.lng], 17); firstFix=false; }
+    gpsOk = true; setStatus(client && client.connected ? 'Yhteys ok' : 'Yhdistetään…');
+    send();
+  }, e => {
+    if (e.code===3 && gpsOk) return; // a slow fix after a good one is not worth an alarm
+    gpsOk = false;
+    const m = e.code===1 ? 'Sijaintilupa evättiin. Salli sijainti selaimen asetuksista ja lataa sivu uudelleen.' : 'Sijaintia ei saatu ('+e.message+').';
+    setStatus(m); toast(m);
+  }, { enableHighAccuracy:true, maximumAge:2000, timeout:20000 });
+  sendTimer = setInterval(send, SEND_EVERY_MS);
+}
+
+function topicFor(id){ return PREFIX+code+'/p/'+id; }
+
+function connect(i){
+  const url = BROKERS[i % BROKERS.length];
+  setStatus('Yhdistetään…');
+  client = mqtt.connect(url, {
+    clientId: 'hp_'+myId+'_'+Math.random().toString(36).slice(2,6),
+    reconnectPeriod: 3000, connectTimeout: 8000, clean: true,
+    will: { topic: topicFor(myId), payload: '', retain: true, qos: 0 }
+  });
+  let ok = false;
+  client.on('connect', () => {
+    ok = true; setStatus(gpsOk ? 'Yhteys ok' : 'Haetaan sijaintia…');
+    client.subscribe(PREFIX+code+'/p/+');
+    send();
+  });
+  client.on('message', (topic, buf) => {
+    const id = topic.split('/').pop();
+    if (id === myId) return;
+    const s = buf.toString();
+    if (!s) { remove(id); return; }
+    let d; try { d = JSON.parse(s) } catch { return; }
+    if (typeof d.lat!=='number' || typeof d.lng!=='number') return;
+    upsert(id, { name:String(d.name||'?').slice(0,16), lat:d.lat, lng:d.lng, acc:Number(d.acc)||0, t:Math.min(Number(d.t)||Date.now(), Date.now()) });
+  });
+  client.on('reconnect', () => setStatus('Yhdistetään uudelleen…'));
+  client.on('offline', () => setStatus('Ei yhteyttä'));
+  // If the first broker never connects, try the next one.
+  setTimeout(() => { if (!ok && client) { client.end(true); connect(i+1); } }, 10000);
+}
+
+function send(){
+  if (!client || !client.connected || !myPos) return;
+  client.publish(topicFor(myId), JSON.stringify({ name:myName, ...myPos, t:Date.now() }), { retain:true, qos:0 });
+}
+
+function upsert(id, d){
+  let p = players.get(id);
+  const me = id===myId, color = me ? 'var(--me)' : colorFor(id), hex = me ? '#ffb703' : colorFor(id);
+  if (!p) {
+    p = { color };
+    p.circle = L.circle([d.lat,d.lng], { radius:d.acc||0, color:hex, weight:1, fillOpacity:.12 }).addTo(map);
+    p.marker = L.circleMarker([d.lat,d.lng], { radius:me?10:9, color:'#1b1b1b', weight:3, fillColor:hex, fillOpacity:1 }).addTo(map);
+    p.marker.bindTooltip(me ? 'Sinä' : d.name, { permanent:true, direction:'top', offset:[0,-10], className:'lbl' });
+    players.set(id, p);
+    if (!me) toast(d.name+' liittyi peliin');
+  }
+  Object.assign(p, d);
+  p.marker.setLatLng([d.lat,d.lng]); p.circle.setLatLng([d.lat,d.lng]); p.circle.setRadius(d.acc||0);
+  if (!me) p.marker.setTooltipContent(d.name);
+  render();
+}
+
+function remove(id){
+  const p = players.get(id); if (!p) return;
+  map.removeLayer(p.marker); map.removeLayer(p.circle); players.delete(id); render();
+}
+
+function render(){
+  const ul = $('players'); ul.textContent = '';
+  const list = [...players.entries()].sort((a,b) => (a[0]===myId?-1:b[0]===myId?1:a[1].name.localeCompare(b[1].name)));
+  for (const [id,p] of list) {
+    const me = id===myId, stale = !me && Date.now()-p.t > STALE_MS;
+    const li = document.createElement('li'); if (stale) li.className='stale';
+    const dot = document.createElement('span'); dot.className='dot'; dot.style.background = me ? '#ffb703' : p.color;
+    const nm = document.createElement('span'); nm.className='pname'; nm.textContent = me ? p.name+' (sinä)' : p.name;
+    const inf = document.createElement('span'); inf.className='pinfo';
+    inf.textContent = me ? 'tarkkuus ±'+p.acc+' m' : (myPos ? fmtDist(dist(myPos,p))+' · ' : '')+ago(p.t);
+    li.append(dot,nm,inf); ul.append(li);
+    if (p.marker) p.marker.setStyle({ fillOpacity: stale ? .35 : 1 });
+  }
+  if (players.size <= 1) { const li=document.createElement('li'); li.textContent='Odotetaan muita pelaajia… Jaa koodi '+code+' kaverille.'; ul.append(li); }
+}
+setInterval(() => { if (players.size) render(); }, 5000);
+
+function setStatus(s){ $('status').textContent = s; }
+
+async function keepAwake(){
+  try { if ('wakeLock' in navigator) { wakeLock = await navigator.wakeLock.request('screen'); } } catch {}
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState==='visible' && $('game').style.display==='flex') { keepAwake(); send(); }
+});
+
+$('center').addEventListener('click', () => {
+  const pts = [...players.values()].map(p => [p.lat,p.lng]);
+  if (pts.length===1) map.setView(pts[0], 17); else if (pts.length) map.fitBounds(pts, { padding:[50,50], maxZoom:18 });
+});
+
+$('share').addEventListener('click', async () => {
+  const url = location.href.split('#')[0]+'#'+code;
+  const text = 'Liity Hippapeliin, koodi '+code;
+  try { if (navigator.share) { await navigator.share({ title:'Hippapeli', text, url }); return; } } catch (e) { if (e.name==='AbortError') return; }
+  try { await navigator.clipboard.writeText(url); toast('Linkki kopioitu'); } catch { toast(url); }
+});
+
+$('leave').addEventListener('click', () => {
+  if (client) { client.publish(topicFor(myId), '', { retain:true }, () => client.end()); }
+  if (watchId!==null) navigator.geolocation.clearWatch(watchId);
+  clearInterval(sendTimer);
+  try { wakeLock && wakeLock.release(); } catch {}
+  history.replaceState(null,'',location.pathname);
+  location.reload();
+});
+}
+</script>
+</body>
+</html>
