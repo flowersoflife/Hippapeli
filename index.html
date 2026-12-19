@@ -106,6 +106,7 @@ label{display:block;font-weight:600;margin:14px 0 6px}
     <button id="tagBtn" class="red">Kiinni!</button>
     <div id="setup">
       <b>Pelin asetukset</b> <small>(vain pelinjohtaja näkee nämä)</small>
+      <div class="btns" id="targetBtns" style="margin-top:8px;display:none"><button data-t="start">Muokkaa aloitusaluetta</button><button data-t="end" class="ghost">Muokkaa loppualuetta</button></div>
       <div class="btns shapes" style="margin-top:8px"><button data-shape="circle">Ympyrä</button><button data-shape="square" class="ghost">Neliö</button><button data-shape="poly" class="ghost">Oma muoto</button></div>
       <label for="radius">Alueen koko: <span id="radiusV">300</span> m</label>
       <input type="range" id="radius" min="80" max="1500" step="10" value="300">
@@ -125,9 +126,9 @@ label{display:block;font-weight:600;margin:14px 0 6px}
       </div>
       <div class="row">
         <div><label for="endMode">Loppualue</label><select id="endMode"><option value="random">Arvotaan</option><option value="custom">Valitsen itse</option></select></div>
-        <div><label for="endPct">Loppualueen koko (%)</label><input id="endPct" type="number" inputmode="numeric" min="1" max="100" step="1" value="5"></div>
+        <div id="endPctBox"><label for="endPct">Loppualueen koko (%)</label><input id="endPct" type="number" inputmode="numeric" min="1" max="100" step="1" value="5"></div>
       </div>
-      <small id="endHelp">Raja pienenee lopuksi tähän kokoon alkuperäisestä pinta-alasta. Arvottu paikka on aina alueen sisällä.</small>
+      <small id="endHelp"></small>
       <div class="btns" style="margin:12px 0"><button id="centerMe" class="ghost">Alue minun kohdalleni</button><button id="startBtn">Aloita peli</button></div>
     </div>
     <ul id="players"></ul>
@@ -213,12 +214,39 @@ function inPoly(pos, pts){ // ray casting; fine at playground scale
   }
   return inside;
 }
-function insideZone(pos, z, c, k){ return z.type==='poly' ? inPoly(pos, zonePts(z,c,k)) : dist(pos,c) <= z.r*k; }
+function insideZone(pos, z, c, k){ if (c && c.pts) return inPoly(pos, c.pts); return z.type==='poly' ? inPoly(pos, zonePts(z,c,k)) : dist(pos,c) <= z.r*k; }
+const curPts = (z, c) => c.pts || zonePts(z, c, c.k);
 const ringPts = (c, r, n, rot) => Array.from({length:n}, (_,i) => { const p = offset(c, r, rot + i/n*2*Math.PI); return [p.lat,p.lng]; });
 function makeShape(type, c, r){
   if (type==='square') return polyMeta(ringPts(c, r, 4, Math.PI/4));
   if (type==='poly') return polyMeta(ringPts(c, r, 6, 0));
   return { type:'circle', lat:c.lat, lng:c.lng, r };
+}
+// For a custom final zone the border morphs from the start shape to the end shape:
+// both are resampled to the same number of points, clockwise, starting due north of the centre.
+const RING_N = 72;
+function ringOf(z){
+  if (z.type!=='poly') return circlePts(z, z.r);
+  let pts = z.pts.slice();
+  const area = pts.reduce((s,p,i) => { const q = pts[(i+1)%pts.length]; return s + (p[1]*q[0] - q[1]*p[0]); }, 0);
+  if (area > 0) pts.reverse();                      // make it clockwise like circlePts
+  const seg = pts.map((p,i) => { const q = pts[(i+1)%pts.length]; return Math.hypot(q[0]-p[0], (q[1]-p[1])*Math.cos(rad(p[0]))); });
+  const total = seg.reduce((a,b)=>a+b,0), out = [];
+  for (let k=0, i=0, acc=0; k<RING_N; k++) {
+    const want = k/RING_N*total;
+    while (acc + seg[i] < want && i < pts.length-1) { acc += seg[i]; i++; }
+    const f = seg[i] ? (want-acc)/seg[i] : 0, a = pts[i], b = pts[(i+1)%pts.length];
+    out.push([a[0]+(b[0]-a[0])*f, a[1]+(b[1]-a[1])*f]);
+  }
+  const c = centroid(out); let best = 0, bestB = Infinity;
+  out.forEach((p,i) => { const b = Math.abs(Math.atan2((p[1]-c.lng)*Math.cos(rad(c.lat)), p[0]-c.lat)); if (b < bestB) { bestB = b; best = i; } });
+  return out.slice(best).concat(out.slice(0,best));
+}
+const ringCache = new WeakMap();
+function morphPts(st, t){
+  let r = ringCache.get(st);
+  if (!r) { r = [ringOf(st.zone), ringOf(st.endZone)]; ringCache.set(st, r); }
+  return r[0].map((a,i) => [a[0]+(r[1][i][0]-a[0])*t, a[1]+(r[1][i][1]-a[1])*t]);
 }
 function pickEnd(z){ // a random point well inside the zone for it to close in on
   for (let i=0; i<300; i++) {
@@ -249,12 +277,14 @@ function zoneAt(now){ // current zone and the next target, the same on every pho
     if (now >= s) area = area + (ph.a-area)*((now-s)/SLIDE_MS);
     next = { ...ph, start: s }; break;
   }
-  const centre = a => { const k = minA >= 1 ? 0 : (1-Math.sqrt(a))/(1-Math.sqrt(minA)); return { lat:z.lat+(state.endC.lat-z.lat)*k, lng:z.lng+(state.endC.lng-z.lng)*k }; };
-  return { cur: { ...centre(area), k: Math.sqrt(area) },
-           nxt: next ? { ...centre(next.a), k: Math.sqrt(next.a), start: next.start, a: next.a } : null };
+  const prog = a => minA >= 1 ? 0 : (1-Math.sqrt(a))/(1-Math.sqrt(minA));   // 0 at start, 1 at the final zone
+  const centre = a => { const k = prog(a); return { lat:z.lat+(state.endC.lat-z.lat)*k, lng:z.lng+(state.endC.lng-z.lng)*k }; };
+  const custom = state.endMode==='custom' && state.endZone;
+  const at = a => custom ? { ...centre(a), k:1, pts: morphPts(state, prog(a)) } : { ...centre(a), k: Math.sqrt(a) };
+  return { cur: at(area), nxt: next ? { ...at(next.a), start: next.start, a: next.a } : null };
 }
 // The phase table is written for a 5 % final zone; other final sizes stretch it.
-const finalArea = st => Math.min(1, Math.max(0.01, st.endA ?? 0.05));
+const finalArea = st => st.endMode==='custom' && st.endZone ? 0.05 : Math.min(1, Math.max(0.01, st.endA ?? 0.05));
 const scaleArea = (a, fin) => fin + (a - 0.05) / 0.95 * (1 - fin);
 // Reveals: every pingEvery minutes seekers see the runners, either as a snapshot or live for liveSec seconds.
 const pingInterval = () => (state.pingEvery ?? 3) * 60000;
@@ -292,19 +322,31 @@ function initMap(){
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom:19, attribution:'© OpenStreetMap' }).addTo(map);
   map.on('click', e => {
     if (!canEditZone()) return;
-    if (!draft) draft = makeShape(shape, { lat:e.latlng.lat, lng:e.latlng.lng }, +$('radius').value);
-    else if (draft.type==='circle') { if (endPick) endPick = { lat:endPick.lat+e.latlng.lat-draft.lat, lng:endPick.lng+e.latlng.lng-draft.lng }; draft = { ...draft, lat:e.latlng.lat, lng:e.latlng.lng }; }
-    else { selPt = -1; }
+    const t = tgt(), at = { lat:e.latlng.lat, lng:e.latlng.lng };
+    if (!draft) { draft = makeShape(shapeOf.start, at, +$('radius').value); }
+    else if (t && t.type==='circle') moveTgt(at.lat - t.lat, at.lng - t.lng);
+    else selPt = -1;
     publishLobby(true);
   });
 }
 const canEditZone = () => isHost() && !running();
 
 // ---------- host setup ----------
-let shape = 'circle', selPt = -1, editLayer = null;
+let selPt = -1, editLayer = null;
+let editing = 'start';            // which zone the host is editing: 'start' or 'end'
+let endDraft = null;              // host's custom final zone
+const shapeOf = { start:'circle', end:'circle' };
+const customEnd = () => $('endMode').value==='custom';
+const tgt = () => editing==='end' ? endDraft : draft;
+function setTgt(z){ if (editing==='end') endDraft = z; else draft = z; }
+const translate = (z, dLat, dLng) => z.type==='poly' ? polyMeta(z.pts.map(([a,b]) => [a+dLat, b+dLng])) : { ...z, lat:z.lat+dLat, lng:z.lng+dLng };
+function moveTgt(dLat, dLng){
+  setTgt(translate(tgt(), dLat, dLng));
+  if (editing==='start' && endDraft) endDraft = translate(endDraft, dLat, dLng);   // the final zone travels with the start zone
+}
 function ensureDraft(){
   if (draft || !myPos) return;
-  draft = makeShape(shape, myPos, +$('radius').value);
+  draft = makeShape(shapeOf.start, myPos, +$('radius').value);
   publishLobby(true); fitZone();
 }
 function publishLobby(rebuild){
@@ -314,80 +356,86 @@ function publishLobby(rebuild){
   setState(s); pub('state', s, true);
   if (rebuild !== false) buildEditor();
 }
-let endPick = null;               // host's chosen centre for the final zone
 const endPctVal = () => clampNum('endPct', 1, 100, 5);
 function endSettings(){
-  const custom = $('endMode').value==='custom';
-  if (custom && !endPick) endPick = { lat:draft.lat, lng:draft.lng };
-  return { endMode: custom ? 'custom' : 'random', endA: endPctVal()/100, endC: custom ? { ...endPick } : { lat:draft.lat, lng:draft.lng } };
+  if (customEnd()) {
+    if (!endDraft) endDraft = makeShape(shapeOf.end, draft, Math.max(30, Math.round(draft.r*0.3)));
+    return { endMode:'custom', endZone:endDraft, endC:{ lat:endDraft.lat, lng:endDraft.lng } };
+  }
+  return { endMode:'random', endA: endPctVal()/100, endC:{ lat:draft.lat, lng:draft.lng } };
 }
-$('endMode').addEventListener('change', () => { endPick = null; publishLobby(true); });
+$('endMode').addEventListener('change', () => { editing = customEnd() ? 'end' : 'start'; selPt = -1; publishLobby(true); });
 $('endPct').addEventListener('change', () => { $('endPct').value = endPctVal(); publishLobby(false); });
+for (const b of document.querySelectorAll('#targetBtns button')) b.addEventListener('click', () => { editing = b.dataset.t; selPt = -1; buildEditor(); });
 function fitZone(){ if (map && draft) map.fitBounds(zonePts(draft), { padding:[24,24], maxZoom:18 }); }
 function syncShapeUi(){
-  for (const b of document.querySelectorAll('.shapes button')) b.className = b.dataset.shape===shape ? '' : 'ghost';
-  $('shapeHelp').textContent = shape==='circle' ? 'Raahaa keltaista keskipistettä tai napauta karttaa siirtääksesi aluetta.'
-    : 'Raahaa kulmapisteitä yksitellen ja keltaista keskipistettä siirtääksesi koko aluetta. Napauta +-merkkiä lisätäksesi pisteen kahden pisteen väliin.';
-  $('delPt').style.display = draft && draft.type==='poly' && selPt >= 0 ? '' : 'none';
-  if (draft) { $('radius').value = Math.min(1500, Math.max(80, draft.r)); $('radiusV').textContent = draft.r; }
+  const custom = customEnd(); if (!custom) editing = 'start';
+  $('targetBtns').style.display = custom ? 'flex' : 'none';
+  for (const b of document.querySelectorAll('#targetBtns button')) b.className = b.dataset.t===editing ? '' : 'ghost';
+  $('endPctBox').style.display = custom ? 'none' : '';
+  $('endHelp').textContent = custom ? 'Loppualue näkyy punaisena katkoviivana. Raja muuttuu pelin aikana aloitusalueen muodosta loppualueen muotoon.'
+    : 'Raja pienenee lopuksi tähän kokoon alkuperäisestä pinta-alasta. Paikka arvotaan alueen sisältä.';
+  const sh = shapeOf[editing], who = editing==='end' ? 'loppualuetta' : 'aluetta';
+  for (const b of document.querySelectorAll('.shapes button')) b.className = b.dataset.shape===sh ? '' : 'ghost';
+  $('shapeHelp').textContent = sh==='circle' ? 'Raahaa keskipistettä tai napauta karttaa siirtääksesi '+who+'.'
+    : 'Raahaa kulmapisteitä yksitellen ja keskipistettä siirtääksesi koko '+who+'. Napauta +-merkkiä lisätäksesi pisteen kahden pisteen väliin.';
+  const t = tgt();
+  $('delPt').style.display = t && t.type==='poly' && selPt >= 0 ? '' : 'none';
+  if (t) { $('radius').value = Math.min(1500, Math.max(20, t.r)); $('radiusV').textContent = t.r; }
 }
 for (const b of document.querySelectorAll('.shapes button')) b.addEventListener('click', () => {
-  shape = b.dataset.shape; selPt = -1; endPick = null;
-  const c = draft || myPos; if (!c) { syncShapeUi(); return toast('Odota, että sijaintisi löytyy.'); }
-  draft = makeShape(shape, { lat:c.lat, lng:c.lng }, draft ? draft.r : +$('radius').value);
-  publishLobby(true); fitZone();
+  shapeOf[editing] = b.dataset.shape; selPt = -1;
+  const t = tgt(), c = t || myPos; if (!c) { syncShapeUi(); return toast('Odota, että sijaintisi löytyy.'); }
+  setTgt(makeShape(shapeOf[editing], { lat:c.lat, lng:c.lng }, t ? t.r : +$('radius').value));
+  publishLobby(true); if (editing==='start') fitZone();
 });
-$('radius').addEventListener('change', fitZone);
+$('radius').addEventListener('change', () => { if (editing==='start') fitZone(); });
 $('radius').addEventListener('input', () => {
   const r = +$('radius').value; $('radiusV').textContent = r;
-  if (!draft) return;
-  if (draft.type==='poly') { const k = r/draft.r; draft = polyMeta(draft.pts.map(([a,b]) => [draft.lat+(a-draft.lat)*k, draft.lng+(b-draft.lng)*k])); }
-  else draft = { ...draft, r };
+  const t = tgt(); if (!t) return;
+  if (t.type==='poly') { const k = r/t.r; setTgt(polyMeta(t.pts.map(([a,b]) => [t.lat+(a-t.lat)*k, t.lng+(b-t.lng)*k]))); }
+  else setTgt({ ...t, r });
   publishLobby(true);
 });
 $('delPt').addEventListener('click', () => {
-  if (!draft || draft.type!=='poly' || selPt < 0) return;
-  if (draft.pts.length <= 3) return toast('Alueessa pitää olla vähintään 3 pistettä.');
-  draft = polyMeta(draft.pts.filter((_,i) => i!==selPt)); selPt = -1; publishLobby(true);
+  const t = tgt(); if (!t || t.type!=='poly' || selPt < 0) return;
+  if (t.pts.length <= 3) return toast('Alueessa pitää olla vähintään 3 pistettä.');
+  setTgt(polyMeta(t.pts.filter((_,i) => i!==selPt))); selPt = -1; publishLobby(true);
 });
-// Draggable handles for the host: centre (moves the whole zone), corner points, and + between corners.
+// Draggable handles for the zone being edited: centre (moves it whole), corner points, and + between corners.
 function buildEditor(){
   if (editLayer) { map.removeLayer(editLayer); editLayer = null; }
   syncShapeUi();
-  if (!map || !draft || !canEditZone()) return;
+  const z = tgt();
+  if (!map || !z || !canEditZone()) return;
   editLayer = L.layerGroup().addTo(map);
+  const isEnd = editing==='end';
   const icon = (cls, size, html) => L.divIcon({ className:'', html:'<div class="'+cls+'" style="width:'+size+'px;height:'+size+'px;position:relative">'+(html||'')+'</div>', iconSize:[size,size], iconAnchor:[size/2,size/2] });
-  const mv = L.marker([draft.lat, draft.lng], { draggable:true, icon:icon('h-move', 34), zIndexOffset:1000 }).addTo(editLayer);
+  const mv = L.marker([z.lat, z.lng], { draggable:true, icon:icon(isEnd ? 'h-end' : 'h-move', isEnd ? 28 : 34), zIndexOffset:1000 }).addTo(editLayer);
+  if (isEnd) mv.bindTooltip('Loppualue', { permanent:true, direction:'top', offset:[0,-14], className:'lbl' });
+  const midOf = i => { const t = tgt(), a = t.pts[i], b = t.pts[(i+1)%t.pts.length]; return [(a[0]+b[0])/2, (a[1]+b[1])/2]; };
+  const refresh = () => { if (state) state = { ...state, zone:draft, ...endSettings() }; drawZone(); };
   mv.on('drag', e => {
-    const p = e.target.getLatLng(), dLat = p.lat-draft.lat, dLng = p.lng-draft.lng;
-    draft = draft.type==='poly' ? polyMeta(draft.pts.map(([a,b]) => [a+dLat, b+dLng])) : { ...draft, lat:p.lat, lng:p.lng };
-    if (endPick) { endPick = { lat:endPick.lat+dLat, lng:endPick.lng+dLng }; if (endMk) endMk.setLatLng(endPick); }
-    if (state) state = { ...state, zone:draft, ...endSettings() };
-    drawZone();
-    editLayer.eachLayer(m => { if (m !== mv && m.ptIndex !== undefined) m.setLatLng(m.ptIndex >= 0 ? draft.pts[m.ptIndex] : midOf(-m.ptIndex-1)); });
+    const p = e.target.getLatLng(), t = tgt();
+    moveTgt(p.lat-t.lat, p.lng-t.lng); refresh();
+    editLayer.eachLayer(m => { if (m.ptIndex !== undefined) m.setLatLng(m.ptIndex >= 0 ? tgt().pts[m.ptIndex] : midOf(-m.ptIndex-1)); });
   });
-  mv.on('dragend', () => publishLobby(true));
-  let endMk = null;
-  if ($('endMode').value==='custom') {
-    if (!endPick) endPick = { lat:draft.lat, lng:draft.lng };
-    endMk = L.marker([endPick.lat, endPick.lng], { draggable:true, icon:icon('h-end', 24), zIndexOffset:1100 }).addTo(editLayer);
-    endMk.bindTooltip('Loppualue', { permanent:true, direction:'top', offset:[0,-12], className:'lbl' });
-    endMk.on('drag', e => { const q = e.target.getLatLng(); endPick = { lat:q.lat, lng:q.lng }; if (state) state = { ...state, ...endSettings() }; drawZone(); });
-    endMk.on('dragend', () => { if (!insideZone(endPick, draft, draft, 1)) toast('Loppualueen keskipisteen pitää olla pelialueen sisällä.'); publishLobby(false); });
-  }
-  if (draft.type !== 'poly') return;
-  const midOf = i => { const a = draft.pts[i], b = draft.pts[(i+1)%draft.pts.length]; return [(a[0]+b[0])/2, (a[1]+b[1])/2]; };
-  draft.pts.forEach((pt, i) => {
+  mv.on('dragend', () => {
+    if (isEnd && !inPoly(endDraft, zonePts(draft))) toast('Loppualueen pitää olla pelialueen sisällä.');
+    publishLobby(true);
+  });
+  if (z.type !== 'poly') return;
+  z.pts.forEach((pt, i) => {
     const m = L.marker(pt, { draggable:true, icon:icon('h-pt'+(i===selPt?' sel':''), 26), zIndexOffset:900 }).addTo(editLayer);
     m.ptIndex = i;
-    m.on('drag', e => { const p = e.target.getLatLng(); draft.pts[i] = [p.lat, p.lng]; drawZone(); });
-    m.on('dragend', () => { draft = polyMeta(draft.pts); selPt = i; publishLobby(true); });
+    m.on('drag', e => { const p = e.target.getLatLng(); tgt().pts[i] = [p.lat, p.lng]; refresh(); });
+    m.on('dragend', () => { setTgt(polyMeta(tgt().pts)); selPt = i; publishLobby(true); });
     m.on('click', () => { selPt = selPt===i ? -1 : i; buildEditor(); });
   });
-  draft.pts.forEach((_, i) => {
+  z.pts.forEach((_, i) => {
     const m = L.marker(midOf(i), { icon:icon('h-mid', 24, '+'), zIndexOffset:800 }).addTo(editLayer);
     m.ptIndex = -i-1;
-    m.on('click', () => { const pts = [...draft.pts]; pts.splice(i+1, 0, midOf(i)); draft = polyMeta(pts); selPt = i+1; publishLobby(true); });
+    m.on('click', () => { const pts = [...tgt().pts]; pts.splice(i+1, 0, midOf(i)); setTgt(polyMeta(pts)); selPt = i+1; publishLobby(true); });
   });
 }
 // Typed numbers are clamped to sensible limits; the reveal interval is typed in seconds and kept in minutes.
@@ -399,10 +447,8 @@ $('dur').addEventListener('change', () => { $('dur').value = durMin(); });
 $('pingEvery').addEventListener('change', () => { const sec = clampNum('pingEvery', 0, 3600, 180); $('pingEvery').value = sec ? Math.max(10, sec) : 0; });
 $('centerMe').addEventListener('click', () => {
   if (!myPos) return toast('Sijaintiasi ei ole vielä löytynyt.');
-  endPick = null;
-  draft = draft && draft.type==='poly'
-    ? polyMeta(draft.pts.map(([a,b]) => [a+myPos.lat-draft.lat, b+myPos.lng-draft.lng]))
-    : makeShape(shape, myPos, draft ? draft.r : +$('radius').value);
+  editing = 'start'; selPt = -1;
+  if (draft) moveTgt(myPos.lat-draft.lat, myPos.lng-draft.lng); else draft = makeShape(shapeOf.start, myPos, +$('radius').value);
   publishLobby(true); fitZone();
 });
 
@@ -414,7 +460,7 @@ $('startBtn').addEventListener('click', () => {
   const pool = [...ids], seekers = [];
   while (seekers.length < n) seekers.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0]);
   const es = endSettings();
-  if (es.endMode==='custom' && !insideZone(es.endC, draft, draft, 1)) return toast('Siirrä punainen loppualueen merkki pelialueen sisälle.');
+  if (es.endMode==='custom' && !inPoly(es.endC, zonePts(draft))) return toast('Siirrä loppualue pelialueen sisälle.');
   const s = { phase:'running', host:myId, zone:draft, ...es, endC: es.endMode==='custom' ? es.endC : pickEnd(draft),
     dur:durMin(), head:+$('head').value, mode:$('mode').value, ...revealSettings(), seekers, startAt:Date.now()+2000 };
   caught = false; send();
@@ -503,7 +549,7 @@ function setState(s){
   const prev = state;
   state = s;
   if (s.phase==='lobby' && !isHost()) draft = null;
-  if (s.phase==='lobby' && isHost() && !draft) { draft = s.zone.type ? s.zone : { type:'circle', ...s.zone }; shape = draft.type==='circle' ? 'circle' : shape==='square' ? 'square' : 'poly'; }
+  if (s.phase==='lobby' && isHost() && !draft) { draft = s.zone.type ? s.zone : { type:'circle', ...s.zone }; shapeOf.start = draft.type==='circle' ? 'circle' : shapeOf.start==='square' ? 'square' : 'poly'; }
   if (!prev || prev.phase!==s.phase || prev.startAt!==s.startAt) { pings = []; lastPingIdx = -1; lastWarnIdx = -1; buildEditor(); }
   drawZone(); tick();
 }
@@ -556,13 +602,13 @@ function drawZone(){
   if (running()) { z = state.zone; ({ cur, nxt } = zoneAt(Date.now())); }
   else { z = (isHost() && draft) || (state && state.zone); if (!z) return; cur = { lat:z.lat, lng:z.lng, k:1 }; }
   if (!z.type) z = { type:'circle', ...z };
-  const pts = zonePts(z, cur, cur.k), world = [[-85,-180],[-85,180],[85,180],[85,-180]];
+  const pts = curPts(z, cur), world = [[-85,-180],[-85,180],[85,180],[85,-180]];
   maskLayer = L.polygon([world, pts], { stroke:false, fillColor:'#000', fillOpacity:.35, interactive:false }).addTo(map);
   zoneLayer = L.polygon(pts, { color:'#ffb703', weight:3, fill:false, interactive:false }).addTo(map);
   if (nxt && Date.now() >= nxt.start - WARN_MS)
-    nextLayer = L.polygon(zonePts(z, nxt, nxt.k), { color:'#fff', weight:2, dashArray:'8 8', fill:false, interactive:false }).addTo(map);
-  else if (!running() && state && state.endMode==='custom' && state.endC)
-    nextLayer = L.polygon(zonePts(z, state.endC, Math.sqrt(finalArea(state))), { color:'#ff4d4d', weight:2, dashArray:'6 6', fill:false, interactive:false }).addTo(map);
+    nextLayer = L.polygon(curPts(z, nxt), { color:'#fff', weight:2, dashArray:'8 8', fill:false, interactive:false }).addTo(map);
+  else if (!running() && state && state.endMode==='custom' && state.endZone)
+    nextLayer = L.polygon(zonePts(state.endZone), { color:'#ff4d4d', weight:3, dashArray:'6 6', fill:false, interactive:false }).addTo(map);
 }
 
 function upsert(id, d){
@@ -720,7 +766,7 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 $('center').addEventListener('click', () => {
   const pts = [...players.entries()].filter(([id]) => canSee(id)).map(([,p]) => [p.lat,p.lng]);
   const z = (running() || !isHost() || !draft) ? state && state.zone : draft;
-  if (z) { const c = running() ? zoneAt(Date.now()).cur : { lat:z.lat, lng:z.lng, k:1 }; pts.push(...zonePts(z.type ? z : { type:'circle', ...z }, c, c.k)); }
+  if (z) { const c = running() ? zoneAt(Date.now()).cur : { lat:z.lat, lng:z.lng, k:1 }; pts.push(...curPts(z.type ? z : { type:'circle', ...z }, c)); }
   if (pts.length===1) map.setView(pts[0], 17); else if (pts.length) map.fitBounds(pts, { padding:[30,30], maxZoom:18 });
 });
 $('share').addEventListener('click', async () => {
