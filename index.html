@@ -230,7 +230,7 @@ label{display:block;font-weight:600;margin:14px 0 6px}
         <div class="lt-ch"><span data-i="target" data-s="18"></span>Alue</div>
         <div class="btns" id="targetBtns" style="display:none"><button data-t="start" aria-label="Muokkaa aloitusaluetta"><span data-i="target" data-s="18"></span>Alku</button><button data-t="end" class="ghost" aria-label="Muokkaa loppualuetta"><span data-i="flag" data-s="18"></span>Loppu</button></div>
         <div class="btns shapes"><button data-shape="circle" aria-label="Ympyrä" title="Ympyrä"><span data-i="circle" data-s="26"></span></button><button data-shape="square" class="ghost" aria-label="Neliö" title="Neliö"><span data-i="square" data-s="26"></span></button><button data-shape="poly" class="ghost" aria-label="Oma muoto" title="Oma muoto"><span data-i="poly" data-s="26"></span></button></div>
-        <div class="lt-line"><label class="lt-l" for="radius"><span data-i="size" data-s="18"></span><span id="radiusV">300</span> m</label><input type="range" id="radius" min="80" max="1500" step="10" value="300"></div>
+        <div class="lt-line"><label class="lt-l" for="radius"><span data-i="size" data-s="18"></span><span id="radiusV">300</span> m</label><input type="range" id="radius" min="20" max="1500" step="10" value="300"></div>
         <small id="shapeHelp"></small>
         <div class="lt-line"><button id="delPt" style="display:none"><span data-i="trash" data-s="18"></span>Poista piste</button></div>
       </div>
@@ -383,7 +383,7 @@ for (const sel of document.querySelectorAll('#setup select')) {
     b.addEventListener('click', () => { if (sel.value===o.value) return; sel.value = o.value; sync(); sel.dispatchEvent(new Event('change', { bubbles:true })); });
     seg.append(b);
   }
-  sel.classList.add('lt-hide'); sel.tabIndex = -1; sel.after(seg); sel.addEventListener('change', sync); sync();
+  sel.classList.add('lt-hide'); sel.tabIndex = -1; sel.after(seg); sel.addEventListener('change', sync); sel.addEventListener('lt-sync', sync); sync();
 }
 for (const box of document.querySelectorAll('.lt-step')) {
   const inp = box.querySelector('input'), d = +box.dataset.step || 1;
@@ -555,6 +555,18 @@ const canEditZone = () => isHost() && !running();
 let selPt = -1, editLayer = null;
 let editing = 'start';            // which zone the host is editing: 'start' or 'end'
 let endDraft = null;              // host's custom final zone
+let setupRestored = false;
+// After a reload (phones often reload a tab in the background) the host's settings come back from the shared state,
+// so the next publish doesn't quietly reset them, e.g. a hand-drawn final zone back to a random one.
+function restoreSetup(st){
+  const set = (id, v) => { if (v === undefined || v === null || !$(id)) return; $(id).value = v; $(id).dispatchEvent(new Event('lt-sync')); };
+  set('dur', st.dur); set('head', st.head); set('mode', st.mode);
+  if (st.pingEvery !== undefined) set('pingEvery', Math.round(st.pingEvery*60));
+  set('pingMode', st.liveSec); set('outLimit', st.outLimit);
+  set('endMode', st.endMode);
+  if (st.endA) set('endPct', Math.round(st.endA*100));
+  if (st.endMode==='custom' && st.endZone) { endDraft = st.endZone; shapeOf.end = st.endZone.type==='circle' ? 'circle' : 'poly'; }
+}
 const shapeOf = { start:'circle', end:'circle' };
 const customEnd = () => $('endMode').value==='custom';
 const tgt = () => editing==='end' ? endDraft : draft;
@@ -771,6 +783,7 @@ function setState(s){
   const prev = state;
   state = s;
   if (s.phase==='lobby' && !isHost()) draft = null;
+  if (isHost() && !setupRestored) { setupRestored = true; restoreSetup(s); }
   if (s.phase==='lobby' && isHost() && !draft) { draft = s.zone.type ? s.zone : { type:'circle', ...s.zone }; shapeOf.start = draft.type==='circle' ? 'circle' : shapeOf.start==='square' ? 'square' : 'poly'; }
   if (!prev || prev.phase!==s.phase || prev.startAt!==s.startAt) { pings = []; lastPingIdx = -1; lastWarnIdx = -1; buildEditor(); }
   drawZone(); tick();
