@@ -3,35 +3,49 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Hippapeli – sijaintitesti</title>
+<title>Hippapeli</title>
 <meta name="theme-color" content="#0f3d2e">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
-:root{--bg:#0f3d2e;--ink:#f4f1e8;--acc:#ffb703;--me:#ffb703;--other:#3fa7ff;--card:#14523d}
+:root{--bg:#0f3d2e;--ink:#f4f1e8;--acc:#ffb703;--seek:#ff4d4d;--run:#3fa7ff;--warn:#5a2a12}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-button,input{font:inherit}
-button{min-height:44px;border:0;border-radius:12px;padding:0 18px;background:var(--acc);color:#1b1b1b;font-weight:700;cursor:pointer}
+button,input,select{font:inherit}
+button{min-height:44px;border:0;border-radius:12px;padding:0 16px;background:var(--acc);color:#1b1b1b;font-weight:700;cursor:pointer}
 button.ghost{background:transparent;color:var(--ink);border:2px solid #ffffff55}
-input{min-height:48px;width:100%;border-radius:12px;border:2px solid #ffffff44;background:#0b2e22;color:var(--ink);padding:0 14px;font-size:18px}
-input:focus,button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button.red{background:var(--seek);color:#fff}
+input,select{min-height:48px;width:100%;border-radius:12px;border:2px solid #ffffff44;background:#0b2e22;color:var(--ink);padding:0 12px;font-size:17px}
+input[type=range]{padding:0;border:0;background:none;min-height:36px}
+input:focus,select:focus,button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 #lobby{max-width:460px;margin:0 auto;padding:max(24px,env(safe-area-inset-top)) 20px 32px}
 h1{font-size:40px;line-height:1.05;margin:8px 0 6px}
 .sub{opacity:.85;margin:0 0 24px}
-label{display:block;font-weight:600;margin:18px 0 6px}
-.row{display:flex;gap:10px}
+label{display:block;font-weight:600;margin:14px 0 6px}
+.row{display:flex;gap:10px;align-items:center}
 .row>*{flex:1}
 .err{color:#ffb4a8;min-height:1.4em;margin-top:12px}
 .note{font-size:13px;opacity:.7;margin-top:28px}
 #game{display:none;height:100%;flex-direction:column}
-#bar{display:flex;align-items:center;gap:10px;padding:calc(8px + env(safe-area-inset-top)) 12px 8px;background:var(--bg)}
-#bar .code{font-weight:800;font-size:20px;letter-spacing:.08em}
+#bar{display:flex;align-items:center;gap:10px;padding:calc(8px + env(safe-area-inset-top)) 12px 8px}
+#bar .code{font-weight:800;font-size:18px;letter-spacing:.08em}
 #bar .grow{flex:1}
-#status{font-size:13px;opacity:.85}
-#map{flex:1;min-height:0}
-#panel{background:var(--bg);padding:8px 12px calc(10px + env(safe-area-inset-bottom))}
-#hint{display:none;background:#5a2a12;border-radius:10px;padding:8px 12px;margin:4px 0 8px;font-size:14px}
-#players{list-style:none;margin:0 0 8px;padding:0;max-height:30vh;overflow:auto}
+#status{font-size:13px;opacity:.85;text-align:right}
+.badge{font-weight:800;border-radius:999px;padding:2px 10px;font-size:14px}
+.b-seek{background:var(--seek);color:#fff}.b-run{background:var(--run);color:#06223a}.b-out{background:#888;color:#fff}.b-lobby{background:#ffffff22}
+#hud{display:none;gap:8px;padding:0 12px 8px;font-size:13px}
+#hud div{flex:1;background:#0b2e22;border-radius:10px;padding:4px 8px;text-align:center}
+#hud b{display:block;font-size:20px;font-variant-numeric:tabular-nums}
+#mapwrap{flex:1;min-height:0;position:relative}
+#map{position:absolute;inset:0}
+#blind{position:absolute;inset:0;z-index:1000;background:#000e;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px}
+#blind b{font-size:56px;font-variant-numeric:tabular-nums}
+#panel{padding:8px 12px calc(10px + env(safe-area-inset-bottom));max-height:48vh;overflow:auto}
+#hint{display:none;background:var(--warn);border-radius:10px;padding:8px 12px;margin:4px 0 8px;font-size:14px}
+#alert{display:none;background:var(--seek);color:#fff;font-weight:700;border-radius:10px;padding:8px 12px;margin:4px 0 8px}
+#setup{display:none}
+#setup .row{margin-top:6px}
+#setup small{opacity:.8}
+#players{list-style:none;margin:0 0 8px;padding:0}
 #players li{display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid #ffffff1f}
 .dot{width:14px;height:14px;border-radius:50%;flex:none}
 .pname{font-weight:700;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -39,36 +53,65 @@ label{display:block;font-weight:600;margin:18px 0 6px}
 .stale{opacity:.45}
 .btns{display:flex;gap:8px;flex-wrap:wrap}
 .btns button{flex:1}
+#tagBtn{display:none;width:100%;min-height:60px;font-size:22px;margin-bottom:8px}
 .lbl{background:#1b1b1b;color:#fff;border:0;border-radius:8px;font-weight:700;padding:2px 6px;box-shadow:none}
 .lbl::before{display:none}
-#toast{position:fixed;left:50%;bottom:30%;transform:translateX(-50%);background:#1b1b1b;color:#fff;padding:10px 16px;border-radius:12px;display:none;z-index:2000}
+.modal{position:fixed;inset:0;background:#000b;z-index:3000;display:none;align-items:center;justify-content:center;padding:20px}
+.modal>div{background:var(--bg);border:2px solid #ffffff33;border-radius:16px;padding:20px;max-width:380px;width:100%;text-align:center}
+.modal h2{margin:0 0 8px;font-size:26px;line-height:1.1}
+.modal .btns{margin-top:16px}
+#toast{position:fixed;left:50%;top:22%;transform:translateX(-50%);background:#1b1b1b;color:#fff;padding:10px 16px;border-radius:12px;display:none;z-index:2500;max-width:90vw;text-align:center}
 </style>
 </head>
 <body>
 
 <section id="lobby">
   <h1>Hippapeli</h1>
-  <p class="sub">Sijaintitesti: liity samaan peliin koodilla, niin näette toistenne sijainnin kartalla.</p>
+  <p class="sub">Etsijät jahtaavat, pakenijat juoksevat, ja pelialue kutistuu koko ajan.</p>
   <label for="name">Nimesi</label>
   <input id="name" maxlength="16" autocomplete="nickname" placeholder="esim. Veikko">
   <label for="code">Pelin koodi</label>
-  <input id="code" maxlength="6" autocapitalize="characters" placeholder="Jätä tyhjäksi, niin luodaan uusi">
-  <div class="row" style="margin-top:20px">
-    <button id="join">Liity / luo peli</button>
-  </div>
+  <input id="code" maxlength="6" autocapitalize="characters" placeholder="Jätä tyhjäksi, niin luot uuden pelin">
+  <div class="row" style="margin-top:20px"><button id="join">Liity / luo peli</button></div>
   <div class="err" id="err"></div>
-  <p class="note">Testiversio. Sijainnit kulkevat julkisen testipalvelimen kautta, ja ne näkee kuka tahansa, joka tietää pelin koodin. Pidä sivu auki ja näyttö päällä pelin ajan.</p>
+  <p class="note">Testiversio. Avaa linkki puhelimen Chromessa tai Safarissa, salli sijainti ja pidä näyttö päällä. Sijainnit kulkevat julkisen testipalvelimen kautta, ja ne näkee kuka tahansa, joka tietää pelin koodin.</p>
 </section>
 
 <section id="game">
   <div id="bar">
-    <span>Peli</span><span class="code" id="gcode"></span>
+    <span class="badge b-lobby" id="role">Aula</span>
+    <span class="code" id="gcode"></span>
     <span class="grow"></span>
     <span id="status">Yhdistetään…</span>
   </div>
-  <div id="map"></div>
+  <div id="hud">
+    <div>Peliä jäljellä<b id="tLeft">–</b></div>
+    <div>Raja kutistuu<b id="tShrink">–</b></div>
+    <div>Paljastus<b id="tPing">–</b></div>
+  </div>
+  <div id="mapwrap">
+    <div id="map"></div>
+    <div id="blind"><div>Pakenijat saavat etumatkaa</div><b id="tBlind">0:00</b><div>Odota, kartta aukeaa sitten.</div></div>
+  </div>
   <div id="panel">
+    <div id="alert"></div>
     <div id="hint"></div>
+    <button id="tagBtn" class="red">Kiinni!</button>
+    <div id="setup">
+      <b>Pelin asetukset</b> <small>(vain pelinjohtaja näkee nämä)</small>
+      <label for="radius">Alueen säde: <span id="radiusV">300</span> m</label>
+      <input type="range" id="radius" min="80" max="1500" step="10" value="300">
+      <small>Siirrä aluetta napauttamalla karttaa.</small>
+      <div class="row">
+        <div><label for="dur">Kesto</label><select id="dur"><option value="5">5 min (testi)</option><option value="15">15 min</option><option value="30" selected>30 min</option><option value="45">45 min</option><option value="60">60 min</option></select></div>
+        <div><label for="head">Etumatka</label><select id="head"><option value="0.5">30 s</option><option value="1">1 min</option><option value="2" selected>2 min</option><option value="3">3 min</option></select></div>
+      </div>
+      <div class="row">
+        <div><label for="seekers">Etsijöitä</label><select id="seekers"><option>1</option><option>2</option><option>3</option></select></div>
+        <div><label for="mode">Kiinni jäänyt</label><select id="mode"><option value="classic">Putoaa pelistä</option><option value="infect">Muuttuu etsijäksi</option></select></div>
+      </div>
+      <div class="btns" style="margin:12px 0"><button id="centerMe" class="ghost">Alue minun kohdalleni</button><button id="startBtn">Aloita peli</button></div>
+    </div>
     <ul id="players"></ul>
     <div class="btns">
       <button id="share">Jaa linkki</button>
@@ -77,6 +120,17 @@ label{display:block;font-weight:600;margin:18px 0 6px}
     </div>
   </div>
 </section>
+
+<div class="modal" id="tagModal"><div>
+  <h2>Jäitkö kiinni?</h2>
+  <p id="tagText"></p>
+  <div class="btns"><button id="tagYes" class="red">Jäin kiinni</button><button id="tagNo" class="ghost">Ei osunut</button></div>
+</div></div>
+<div class="modal" id="endModal"><div>
+  <h2 id="endTitle"></h2>
+  <p id="endText"></p>
+  <div class="btns"><button id="againBtn">Uusi peli</button><button id="endClose" class="ghost">Sulje</button></div>
+</div></div>
 <div id="toast"></div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -84,15 +138,15 @@ label{display:block;font-weight:600;margin:18px 0 6px}
 <script>
 {
 const BROKERS = ['wss://broker.hivemq.com:8884/mqtt', 'wss://broker.emqx.io:8084/mqtt'];
-const PREFIX = 'hippapeli-test/v1/';
-const STALE_MS = 30000, SEND_EVERY_MS = 5000;
-const COLORS = ['#3fa7ff','#ff5c8a','#7bd389','#c58cff','#ff8c42','#4dd0e1','#f06292','#aed581'];
+const PREFIX = 'hippapeli-test/v2/';
+const STALE_MS = 30000, SEND_EVERY_MS = 4000, TAG_RANGE_M = 25, OUT_GRACE_MS = 20000, CONFIRM_S = 10;
+// Shrink schedule: at fraction f of play time the zone slides (over 60 s) down to area fraction a.
+const PHASES = [{f:8/30,a:.6},{f:15/30,a:.35},{f:22/30,a:.15},{f:27/30,a:.05}];
+const SLIDE_MS = 60000, WARN_MS = 60000;
+const COLORS = ['#3fa7ff','#7bd389','#c58cff','#4dd0e1','#aed581','#ffd166','#90caf9','#b39ddb'];
 const $ = id => document.getElementById(id);
+const store = { get(k){ try { return localStorage.getItem(k) } catch { return null } }, set(k,v){ try { localStorage.setItem(k,v) } catch {} } };
 
-const store = {
-  get(k){ try { return localStorage.getItem(k) } catch { return null } },
-  set(k,v){ try { localStorage.setItem(k,v) } catch {} }
-};
 let myId = store.get('hp_id');
 if (!myId) { myId = Math.random().toString(36).slice(2,10); store.set('hp_id', myId); }
 $('name').value = store.get('hp_name') || '';
@@ -101,16 +155,62 @@ if (hashCode) $('code').value = hashCode;
 
 let client = null, code = '', myName = '', myPos = null, watchId = null, sendTimer = null, wakeLock = null;
 let map = null, firstFix = true, gpsOk = false, lastFixAt = 0, wasPrecise = false, denied = false;
-const players = new Map(); // id -> {name, lat, lng, acc, t, marker, circle, color}
+let iAmCreator = false, caught = false, outSince = 0, lastRole = '', lastPingIdx = -1, lastWarnIdx = -1;
+let state = null;                 // shared game state, published (retained) by the host
+let draft = null;                 // host's zone while setting up
+let pings = [];                   // seeker view: runner positions captured at the last reveal
+let pendingTag = null, endShownFor = -1;
+const players = new Map();        // id -> {name, lat, lng, acc, t, caught, out, marker, circle}
+let zoneLayer = null, nextLayer = null, maskLayer = null, pingLayer = null;
 
-function toast(msg){ const t=$('toast'); t.textContent=msg; t.style.display='block'; clearTimeout(toast.h); toast.h=setTimeout(()=>t.style.display='none',2200); }
-function newCode(){ const a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s=''; for(let i=0;i<4;i++) s+=a[Math.floor(Math.random()*a.length)]; return s; }
-function colorFor(id){ let h=0; for(const c of id) h=(h*31+c.charCodeAt(0))>>>0; return COLORS[h%COLORS.length]; }
-function dist(a,b){ const R=6371000, r=x=>x*Math.PI/180; const dLat=r(b.lat-a.lat), dLng=r(b.lng-a.lng);
-  const s=Math.sin(dLat/2)**2+Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(dLng/2)**2; return 2*R*Math.asin(Math.sqrt(s)); }
-function fmtDist(m){ return m<1000 ? Math.round(m)+' m' : (m/1000).toFixed(1)+' km'; }
-function ago(t){ const s=Math.max(0,Math.round((Date.now()-t)/1000)); return s<5?'nyt':s<60?s+' s sitten':Math.round(s/60)+' min sitten'; }
+const toast = msg => { const t=$('toast'); t.textContent=msg; t.style.display='block'; clearTimeout(toast.h); toast.h=setTimeout(()=>t.style.display='none',2800); };
+const buzz = p => { try { navigator.vibrate && navigator.vibrate(p) } catch {} };
+const newCode = () => { const a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s=''; for(let i=0;i<4;i++) s+=a[Math.floor(Math.random()*a.length)]; return s; };
+const colorFor = id => { let h=0; for(const c of id) h=(h*31+c.charCodeAt(0))>>>0; return COLORS[h%COLORS.length]; };
+const rad = x => x*Math.PI/180;
+function dist(a,b){ const R=6371000, dLat=rad(b.lat-a.lat), dLng=rad(b.lng-a.lng);
+  const s=Math.sin(dLat/2)**2+Math.cos(rad(a.lat))*Math.cos(rad(b.lat))*Math.sin(dLng/2)**2; return 2*R*Math.asin(Math.sqrt(s)); }
+const fmtDist = m => m<1000 ? Math.round(m)+' m' : (m/1000).toFixed(1)+' km';
+const ago = t => { const s=Math.max(0,Math.round((Date.now()-t)/1000)); return s<5?'nyt':s<60?s+' s sitten':Math.round(s/60)+' min sitten'; };
+const mmss = ms => { ms=Math.max(0,ms); const s=Math.ceil(ms/1000); return Math.floor(s/60)+':'+String(s%60).padStart(2,'0'); };
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function offset(c, distM, bearing){ // the point distM metres from c towards bearing (radians)
+  return { lat: c.lat + distM*Math.cos(bearing)/111320, lng: c.lng + distM*Math.sin(bearing)/(111320*Math.cos(rad(c.lat))) };
+}
+const circlePts = (c,r) => Array.from({length:72}, (_,i) => { const p=offset(c,r,i/72*2*Math.PI); return [p.lat,p.lng]; });
 
+// ---------- rules derived from the shared state and the clock ----------
+const isHost = () => state ? state.host===myId : iAmCreator;
+const running = () => !!state && state.phase==='running';
+function roleOf(id){
+  if (!state || state.phase==='lobby') return 'lobby';
+  const p = id===myId ? { caught } : players.get(id);
+  if (state.seekers.includes(id)) return 'seeker';
+  if (p && p.caught) return state.mode==='infect' ? 'seeker' : 'out';
+  return 'runner';
+}
+function times(){ const t0 = state.startAt + state.head*60000; return { t0, end: t0 + state.dur*60000, play: state.dur*60000 }; }
+function zoneAt(now){ // current zone and the next target, the same on every phone
+  const z = state.zone, { t0, play } = times(), minA = PHASES[PHASES.length-1].a;
+  let area = 1, next = null;
+  for (const ph of PHASES) {
+    const s = t0 + ph.f*play;
+    if (now >= s + SLIDE_MS) { area = ph.a; continue; }
+    if (now >= s) area = area + (ph.a-area)*((now-s)/SLIDE_MS);
+    next = { ...ph, start: s }; break;
+  }
+  const centre = a => { const k = (1-Math.sqrt(a))/(1-Math.sqrt(minA)); return { lat:z.lat+(state.endC.lat-z.lat)*k, lng:z.lng+(state.endC.lng-z.lng)*k }; };
+  return { cur: { ...centre(area), r: z.r*Math.sqrt(area) },
+           nxt: next ? { ...centre(next.a), r: z.r*Math.sqrt(next.a), start: next.start, a: next.a } : null };
+}
+const pingInterval = () => (state.dur <= 15 ? 2 : 3) * 60000;
+function runnersLeft(){
+  let n = roleOf(myId)==='runner' ? 1 : 0;
+  for (const [id,p] of players) if (id!==myId && Date.now()-p.t < 120000 && roleOf(id)==='runner') n++;
+  return n;
+}
+
+// ---------- joining ----------
 $('join').addEventListener('click', start);
 $('code').addEventListener('keydown', e => { if (e.key==='Enter') start(); });
 
@@ -119,47 +219,89 @@ function start(){
   if (!myName) { $('err').textContent = 'Kirjoita ensin nimesi.'; $('name').focus(); return; }
   if (!('geolocation' in navigator)) { $('err').textContent = 'Tämä selain ei tue sijaintia.'; return; }
   store.set('hp_name', myName);
-  code = ($('code').value.trim().toUpperCase().replace(/[^A-Z0-9]/g,'')) || newCode();
+  const typed = $('code').value.trim().toUpperCase().replace(/[^A-Z0-9]/g,'');
+  iAmCreator = !typed; code = typed || newCode();
   history.replaceState(null,'','#'+code);
   $('gcode').textContent = code;
   $('lobby').style.display='none'; $('game').style.display='flex';
-  initMap(); startGps(); connect(0); keepAwake();
+  initMap(); startGps(); connect(0); keepAwake(); tick();
 }
 
 function initMap(){
   if (map) return;
   map = L.map('map', { zoomControl:true }).setView([60.17,24.94], 15);
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom:19, attribution:'© OpenStreetMap' }).addTo(map);
+  map.on('click', e => { if (canEditZone()) { draft = { r:+$('radius').value, ...draft, lat:e.latlng.lat, lng:e.latlng.lng }; publishLobby(); } });
 }
+const canEditZone = () => isHost() && !running();
 
+// ---------- host setup ----------
+function ensureDraft(){
+  if (draft || !myPos) return;
+  draft = { lat:myPos.lat, lng:myPos.lng, r:+$('radius').value };
+  publishLobby();
+}
+function publishLobby(){
+  if (!isHost() || !draft) return;
+  const s = { phase:'lobby', host:myId, zone:{ lat:draft.lat, lng:draft.lng, r:draft.r }, endC:{ lat:draft.lat, lng:draft.lng },
+    dur:+$('dur').value, head:+$('head').value, mode:$('mode').value, seekers:[], startAt:0 };
+  setState(s); pub('state', s, true);
+}
+$('radius').addEventListener('input', () => { $('radiusV').textContent=$('radius').value; if (draft) { draft.r=+$('radius').value; publishLobby(); } });
+['dur','head','mode'].forEach(id => $(id).addEventListener('change', publishLobby));
+$('centerMe').addEventListener('click', () => {
+  if (!myPos) return toast('Sijaintiasi ei ole vielä löytynyt.');
+  draft = { lat:myPos.lat, lng:myPos.lng, r:+$('radius').value }; publishLobby(); map.setView([myPos.lat,myPos.lng]);
+});
+
+$('startBtn').addEventListener('click', () => {
+  if (!draft) return toast('Odota, että sijaintisi löytyy, tai napauta karttaa.');
+  const ids = [myId, ...[...players.entries()].filter(([id,p]) => id!==myId && Date.now()-p.t < 60000).map(([id])=>id)];
+  const n = Math.min(+$('seekers').value, ids.length-1);
+  if (n < 1) return toast('Tarvitaan vähintään 2 pelaajaa.');
+  const pool = [...ids], seekers = [];
+  while (seekers.length < n) seekers.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0]);
+  // The zone closes in on a random point inside itself, at most 60 % of the radius from the centre.
+  const endC = offset(draft, draft.r*0.6*Math.sqrt(Math.random()), Math.random()*2*Math.PI);
+  const s = { phase:'running', host:myId, zone:{ lat:draft.lat, lng:draft.lng, r:draft.r }, endC,
+    dur:+$('dur').value, head:+$('head').value, mode:$('mode').value, seekers, startAt:Date.now()+2000 };
+  caught = false; send();
+  setState(s); pub('state', s, true);
+});
+
+$('againBtn').addEventListener('click', () => { $('endModal').style.display='none'; caught = false; send(); publishLobby(); });
+$('endClose').addEventListener('click', () => $('endModal').style.display='none');
+
+// ---------- GPS ----------
 function startGps(){
   setStatus('Haetaan sijaintia…');
   const onPos = (p, precise) => {
     const fix = { lat:p.coords.latitude, lng:p.coords.longitude, acc:Math.round(p.coords.accuracy) };
-    // Keep a precise GPS fix over a rough network estimate, unless the precise one has gone old.
     if (!precise && myPos && myPos.acc < fix.acc && Date.now()-lastFixAt < 15000) return;
     myPos = fix; lastFixAt = Date.now(); gpsOk = true;
-    upsert(myId, { name:myName, ...myPos, t:Date.now() });
-    if (firstFix || (!wasPrecise && fix.acc < 100)) { map.setView([fix.lat,fix.lng], 17); }
+    upsert(myId, { name:myName, ...myPos, t:Date.now(), caught, out:false });
+    if (firstFix || (!wasPrecise && fix.acc < 100)) map.setView([fix.lat,fix.lng], 16);
     firstFix = false; if (fix.acc < 100) wasPrecise = true;
     setStatus(client && client.connected ? 'Yhteys ok' : 'Yhdistetään…');
     showHint(fix.acc > 300 ? 'Sijainti on vain karkea arvio (±'+fix.acc+' m). Tietokone arvioi sijainnin verkon perusteella; puhelimessa GPS tarkentuu ulkona.' : '');
+    if (isHost() && !running()) ensureDraft();
     send();
   };
   const onErr = e => {
-    if (e.code===1) { gpsOk=false; denied=true; showHint('Sijaintilupa evättiin. Salli sijainti tälle sivulle (ja puhelimen asetuksista sijainti päälle) ja lataa sivu uudelleen. Jos avasit linkin toisen sovelluksen sisällä, avaa se Chromessa tai Safarissa.'); setStatus('Ei sijaintilupaa'); }
+    if (e.code===1) { gpsOk=false; denied=true; setStatus('Ei sijaintilupaa');
+      showHint('Sijaintilupa evättiin. Salli sijainti tälle sivulle (ja puhelimen asetuksista sijainti päälle) ja lataa sivu uudelleen. Jos avasit linkin toisen sovelluksen sisällä, avaa se Chromessa tai Safarissa.'); }
   };
-  // A quick rough fix first (network/Wi-Fi), so the map has something while GPS warms up.
   navigator.geolocation.getCurrentPosition(p => onPos(p,false), onErr, { enableHighAccuracy:false, maximumAge:60000, timeout:15000 });
-  // Then GPS: no timeout, the watch just keeps waiting for satellites.
   watchId = navigator.geolocation.watchPosition(p => onPos(p,true), onErr, { enableHighAccuracy:true, maximumAge:3000 });
   setTimeout(() => { if (!gpsOk) showHint('Sijaintia haetaan yhä. Tarkista, että puhelimen sijaintipalvelu on päällä. Jos avasit linkin toisen sovelluksen sisällä (esim. Claude tai WhatsApp), avaa se suoraan Chromessa tai Safarissa.'); }, 15000);
   sendTimer = setInterval(send, SEND_EVERY_MS);
 }
-
 function showHint(t){ const h=$('hint'); h.textContent=t; h.style.display = t ? 'block' : 'none'; }
+function showAlert(t){ const h=$('alert'); if (h.textContent!==t) h.textContent=t; h.style.display = t ? 'block' : 'none'; }
 
-function topicFor(id){ return PREFIX+code+'/p/'+id; }
+// ---------- network ----------
+const topic = s => PREFIX+code+'/'+s;
+function pub(sub, obj, retain){ if (client && client.connected) client.publish(topic(sub), obj===null?'':JSON.stringify(obj), { retain:!!retain, qos:0 }); }
 
 function connect(i){
   const url = BROKERS[i % BROKERS.length];
@@ -167,102 +309,275 @@ function connect(i){
   client = mqtt.connect(url, {
     clientId: 'hp_'+myId+'_'+Math.random().toString(36).slice(2,6),
     reconnectPeriod: 3000, connectTimeout: 8000, clean: true,
-    will: { topic: topicFor(myId), payload: '', retain: true, qos: 0 }
+    will: { topic: topic('p/'+myId), payload: '', retain: true, qos: 0 }
   });
   let ok = false;
   client.on('connect', () => {
     ok = true; setStatus(gpsOk ? 'Yhteys ok' : denied ? 'Ei sijaintilupaa' : 'Haetaan sijaintia…');
-    client.subscribe(PREFIX+code+'/p/+');
+    client.subscribe([topic('p/+'), topic('state'), topic('ev')]);
     send();
+    if (iAmCreator && !state) publishLobby();
   });
-  client.on('message', (topic, buf) => {
-    const id = topic.split('/').pop();
-    if (id === myId) return;
-    const s = buf.toString();
-    if (!s) { remove(id); return; }
-    let d; try { d = JSON.parse(s) } catch { return; }
+  client.on('message', (t, buf) => {
+    const s = buf.toString(), sub = t.slice((PREFIX+code+'/').length);
+    let d = null; if (s) { try { d = JSON.parse(s) } catch { return; } }
+    if (sub==='state') { if (d && d.zone && Array.isArray(d.seekers)) onState(d); return; }
+    if (sub==='ev') { if (d) onEvent(d); return; }
+    const id = sub.split('/')[1];
+    if (!id || id===myId) return;
+    if (!d) { remove(id); return; }
     if (typeof d.lat!=='number' || typeof d.lng!=='number') return;
-    upsert(id, { name:String(d.name||'?').slice(0,16), lat:d.lat, lng:d.lng, acc:Number(d.acc)||0, t:Math.min(Number(d.t)||Date.now(), Date.now()) });
+    upsert(id, { name:String(d.name||'?').slice(0,16), lat:d.lat, lng:d.lng, acc:Number(d.acc)||0,
+      t:Math.min(Number(d.t)||Date.now(), Date.now()), caught:!!d.caught, out:!!d.out });
   });
   client.on('reconnect', () => setStatus('Yhdistetään uudelleen…'));
   client.on('offline', () => setStatus('Ei yhteyttä'));
-  // If the first broker never connects, try the next one.
   setTimeout(() => { if (!ok && client) { client.end(true); connect(i+1); } }, 10000);
 }
 
 function send(){
-  if (!client || !client.connected || !myPos) return;
-  client.publish(topicFor(myId), JSON.stringify({ name:myName, ...myPos, t:Date.now() }), { retain:true, qos:0 });
+  if (!myPos) return;
+  const out = !!(outSince && Date.now()-outSince > OUT_GRACE_MS);
+  pub('p/'+myId, { name:myName, ...myPos, t:Date.now(), caught, out }, true);
+}
+
+function onState(s){
+  const newGame = s.phase==='running' && (!state || state.startAt !== s.startAt);
+  if (newGame || (s.phase==='lobby' && state && state.phase!=='lobby')) { caught = false; send(); }
+  setState(s);
+}
+function setState(s){
+  const prev = state;
+  state = s;
+  if (s.phase==='lobby' && !isHost()) draft = null;
+  if (s.phase==='lobby' && isHost() && !draft) draft = { ...s.zone };
+  if (!prev || prev.phase!==s.phase || prev.startAt!==s.startAt) { pings = []; lastPingIdx = -1; lastWarnIdx = -1; }
+  drawZone(); tick();
+}
+
+function onEvent(e){
+  if (e.type==='tag' && e.target===myId && !caught && roleOf(myId)==='runner' && !pendingTag) {
+    pendingTag = { by:e.by, at:Date.now() };
+    const by = players.get(e.by);
+    $('tagText').textContent = (by ? by.name : 'Etsijä')+' sanoo ottaneensa sinut kiinni. Jos et vastaa, kiinniotto hyväksytään '+CONFIRM_S+' sekunnissa.';
+    $('tagModal').style.display='flex'; buzz([300,100,300]);
+  } else if (e.type==='caught') {
+    const p = players.get(e.target), by = players.get(e.by);
+    if (e.by===myId) toast('Otit kiinni: '+(p?p.name:'pakenija')+'!');
+    else if (e.target!==myId) toast((by?by.name:'Etsijä')+' otti kiinni: '+(p?p.name:'pakenija'));
+  } else if (e.type==='deny' && e.by===myId) {
+    const p = players.get(e.target); toast((p?p.name:'Pakenija')+' kiisti kiinnioton.');
+  }
+}
+function answerTag(yes){
+  if (!pendingTag) return;
+  $('tagModal').style.display='none';
+  if (yes) { caught = true; send(); pub('ev', { type:'caught', by:pendingTag.by, target:myId, t:Date.now() }); toast('Jäit kiinni.'); }
+  else pub('ev', { type:'deny', by:pendingTag.by, target:myId, t:Date.now() });
+  pendingTag = null; tick();
+}
+$('tagYes').addEventListener('click', () => answerTag(true));
+$('tagNo').addEventListener('click', () => answerTag(false));
+
+$('tagBtn').addEventListener('click', () => {
+  if (!myPos) return toast('Sijaintisi puuttuu.');
+  let best = null, bestD = Infinity;
+  for (const [id,p] of players) {
+    if (id===myId || roleOf(id)!=='runner' || Date.now()-p.t > STALE_MS) continue;
+    const d = dist(myPos,p); if (d < bestD) { bestD = d; best = id; }
+  }
+  if (!best) return toast('Pakenijoita ei ole enää jäljellä.');
+  // Both phones' GPS errors add up, so the range allows for them (25-60 m).
+  const range = Math.max(TAG_RANGE_M, Math.min(60, myPos.acc + players.get(best).acc));
+  if (bestD > range) return toast('Kukaan ei ole tarpeeksi lähellä (lähin '+fmtDist(bestD)+').');
+  pub('ev', { type:'tag', by:myId, target:best, t:Date.now() });
+  toast('Kiinniotto lähetetty. '+players.get(best).name+' vahvistaa.');
+});
+
+// ---------- map drawing ----------
+function drawZone(){
+  if (!map) return;
+  for (const l of [zoneLayer,nextLayer,maskLayer]) if (l) map.removeLayer(l);
+  zoneLayer = nextLayer = maskLayer = null;
+  let cur, nxt = null;
+  if (running()) ({ cur, nxt } = zoneAt(Date.now()));
+  else if (draft) cur = draft; else if (state) cur = state.zone; else return;
+  const world = [[-85,-180],[-85,180],[85,180],[85,-180]];
+  maskLayer = L.polygon([world, circlePts(cur, cur.r)], { stroke:false, fillColor:'#000', fillOpacity:.35, interactive:false }).addTo(map);
+  zoneLayer = L.polygon(circlePts(cur, cur.r), { color:'#ffb703', weight:3, fill:false, interactive:false }).addTo(map);
+  if (nxt && Date.now() >= nxt.start - WARN_MS)
+    nextLayer = L.polygon(circlePts(nxt, nxt.r), { color:'#fff', weight:2, dashArray:'8 8', fill:false, interactive:false }).addTo(map);
 }
 
 function upsert(id, d){
   let p = players.get(id);
-  const me = id===myId, color = me ? 'var(--me)' : colorFor(id), hex = me ? '#ffb703' : colorFor(id);
   if (!p) {
-    p = { color };
-    p.circle = L.circle([d.lat,d.lng], { radius:d.acc||0, color:hex, weight:1, fillOpacity:.12 }).addTo(map);
-    p.marker = L.circleMarker([d.lat,d.lng], { radius:me?10:9, color:'#1b1b1b', weight:3, fillColor:hex, fillOpacity:1 }).addTo(map);
-    p.marker.bindTooltip(me ? 'Sinä' : d.name, { permanent:true, direction:'top', offset:[0,-10], className:'lbl' });
+    p = {};
+    p.circle = L.circle([d.lat,d.lng], { radius:d.acc||0, weight:1, fillOpacity:.1, interactive:false });
+    p.marker = L.circleMarker([d.lat,d.lng], { radius:9, color:'#1b1b1b', weight:3, fillOpacity:1 });
+    p.marker.bindTooltip(id===myId ? 'Sinä' : esc(d.name), { permanent:true, direction:'top', offset:[0,-10], className:'lbl' });
     players.set(id, p);
-    if (!me) toast(d.name+' liittyi peliin');
+    if (id!==myId && !running()) toast(d.name+' liittyi peliin');
   }
   Object.assign(p, d);
   p.marker.setLatLng([d.lat,d.lng]); p.circle.setLatLng([d.lat,d.lng]); p.circle.setRadius(d.acc||0);
-  if (!me) p.marker.setTooltipContent(d.name);
-  render();
+  if (id!==myId) p.marker.setTooltipContent(esc(d.name));
+  applyVisibility(id); render();
 }
-
 function remove(id){
   const p = players.get(id); if (!p) return;
   map.removeLayer(p.marker); map.removeLayer(p.circle); players.delete(id); render();
 }
 
+// Who sees whom: seekers see seekers, runners outside the zone and the reveals; runners see runners; others see all.
+function canSee(id){
+  if (id===myId) return true;
+  const me = roleOf(myId), them = roleOf(id), p = players.get(id);
+  if (me==='lobby' || me==='out' || (state && state.phase==='ended')) return true;
+  if (them==='out') return false;
+  if (me==='seeker') return them==='seeker' || (them==='runner' && !!p && p.out);
+  return them==='runner';
+}
+function applyVisibility(id){
+  const p = players.get(id); if (!p || !map) return;
+  const show = canSee(id), stale = id!==myId && Date.now()-p.t > STALE_MS, role = roleOf(id);
+  const col = role==='seeker' ? '#ff4d4d' : role==='out' ? '#888' : id===myId ? '#ffb703' : colorFor(id);
+  p.marker.setStyle({ fillColor:col, fillOpacity: stale ? .35 : 1, radius: id===myId ? 10 : 9 });
+  p.circle.setStyle({ color:col });
+  for (const l of [p.marker, p.circle]) { if (show && !map.hasLayer(l)) l.addTo(map); if (!show && map.hasLayer(l)) map.removeLayer(l); }
+}
+function drawPings(){
+  if (pingLayer) { map.removeLayer(pingLayer); pingLayer = null; }
+  if (!pings.length || roleOf(myId)!=='seeker' || !running()) return;
+  pingLayer = L.layerGroup(pings.map(q => L.circleMarker([q.lat,q.lng], { radius:8, color:'#ff4d4d', weight:2, dashArray:'3 3', fillColor:'#fff', fillOpacity:.6 })
+    .bindTooltip(esc(q.name)+' · '+mmss(Date.now()-q.at)+' sitten', { permanent:true, direction:'top', offset:[0,-8], className:'lbl' }))).addTo(map);
+}
+
+function showEnd(title, text){
+  $('endTitle').textContent = title; $('endText').textContent = text;
+  $('againBtn').style.display = isHost() ? '' : 'none';
+  $('endModal').style.display = 'flex'; buzz([300,100,300,100,600]);
+}
+
+// ---------- once-a-second game loop ----------
+function tick(){
+  if (!map) return;
+  const now = Date.now(), myRole = roleOf(myId);
+  const names = { lobby:'Aula', seeker:'Etsijä', runner:'Pakenija', out:'Katsoja' };
+  const cls = { lobby:'b-lobby', seeker:'b-seek', runner:'b-run', out:'b-out' };
+  $('role').textContent = names[myRole]; $('role').className = 'badge '+cls[myRole];
+  if (myRole !== lastRole) {
+    if (lastRole==='lobby' && myRole==='runner') { toast('Olet pakenija. Juokse!'); buzz(400); }
+    else if (lastRole==='lobby' && myRole==='seeker') { toast('Olet etsijä. Odota etumatkan ajan.'); buzz(400); }
+    else if (lastRole==='runner' && myRole==='seeker') toast('Olet nyt etsijä!');
+    lastRole = myRole;
+  }
+  $('setup').style.display = isHost() && !running() ? 'block' : 'none';
+  $('hud').style.display = running() ? 'flex' : 'none';
+  $('tagBtn').style.display = running() && myRole==='seeker' && now >= times().t0 ? 'block' : 'none';
+  if (pendingTag && now - pendingTag.at > CONFIRM_S*1000) answerTag(true);
+
+  if (running()) {
+    const { t0, end } = times();
+    $('blind').style.display = myRole==='seeker' && now < t0 ? 'flex' : 'none';
+    $('tBlind').textContent = mmss(t0-now);
+    $('tLeft').textContent = now < t0 ? 'alkaa '+mmss(t0-now) : mmss(end-now);
+    const { cur, nxt } = zoneAt(now);
+    $('tShrink').textContent = nxt ? (now < nxt.start ? mmss(nxt.start-now) : 'nyt') : 'loppu';
+    // Reveals: at fixed times seekers see where every runner is.
+    const pi = pingInterval(), idx = now >= t0 ? Math.floor((now-t0)/pi) : -1;
+    $('tPing').textContent = now < t0 ? '–' : mmss(t0+(idx+1)*pi-now);
+    if (idx > 0 && idx !== lastPingIdx) {
+      const first = lastPingIdx === -1 && now - (t0+idx*pi) > 5000; // joined late: no fanfare
+      lastPingIdx = idx;
+      pings = [...players.entries()].filter(([id]) => id!==myId && roleOf(id)==='runner').map(([,p]) => ({ name:p.name, lat:p.lat, lng:p.lng, at:now }));
+      if (!first && myRole==='seeker') { toast('Pakenijoiden sijainnit paljastettu!'); buzz(200); }
+      if (!first && myRole==='runner') { toast('Etsijät näkivät juuri sijaintisi!'); buzz([100,80,100]); }
+    }
+    if (nxt && now >= nxt.start - WARN_MS && now < nxt.start && lastWarnIdx !== nxt.a) {
+      lastWarnIdx = nxt.a; toast('Raja kutistuu minuutin päästä. Uusi raja näkyy katkoviivana.'); buzz([200,100,200]);
+    }
+    // Outside the zone: 20 s grace, then a runner shows on the seekers' maps until back inside.
+    if (myPos && myRole!=='out' && now >= t0 && dist(myPos, cur) > cur.r) {
+      if (!outSince) { outSince = now; buzz([500,200,500]); }
+      const left = OUT_GRACE_MS - (now-outSince);
+      showAlert(left > 0 ? 'Olet rajan ulkopuolella! Palaa alueelle '+Math.ceil(left/1000)+' s kuluessa.'
+        : myRole==='runner' ? 'Olet rajan ulkopuolella. Etsijät näkevät sijaintisi, kunnes palaat.' : 'Olet rajan ulkopuolella. Palaa alueelle.');
+      if (left <= 0 && left > -1100) send();
+    } else { if (outSince) { outSince = 0; send(); } showAlert(''); }
+    drawZone();
+    const rl = runnersLeft();
+    if ((now >= end || (now >= t0 && rl === 0)) && endShownFor !== state.startAt) {
+      endShownFor = state.startAt;
+      const result = rl > 0 ? { title:'Pakenijat voittivat!', text: rl+' pakenija'+(rl>1?'a':'')+' selvisi loppuun asti.' }
+                            : { title:'Etsijät voittivat!', text:'Kaikki pakenijat saatiin kiinni.' };
+      showEnd(result.title, result.text);
+      if (isHost()) { const s = { ...state, phase:'ended', result }; state = s; pub('state', s, true); }
+    }
+  } else {
+    $('blind').style.display = 'none'; showAlert(''); outSince = 0;
+    if (state && state.phase==='ended' && endShownFor !== state.startAt) { endShownFor = state.startAt; const r = state.result || {}; showEnd(String(r.title||'Peli päättyi'), String(r.text||'')); }
+  }
+  for (const id of players.keys()) applyVisibility(id);
+  drawPings();
+  render();
+}
+setInterval(tick, 1000);
+
 function render(){
   const ul = $('players'); ul.textContent = '';
-  const list = [...players.entries()].sort((a,b) => (a[0]===myId?-1:b[0]===myId?1:a[1].name.localeCompare(b[1].name)));
+  const list = [...players.entries()].filter(([id]) => canSee(id))
+    .sort((a,b) => (a[0]===myId?-1:b[0]===myId?1:a[1].name.localeCompare(b[1].name)));
   for (const [id,p] of list) {
-    const me = id===myId, stale = !me && Date.now()-p.t > STALE_MS;
+    const me = id===myId, stale = !me && Date.now()-p.t > STALE_MS, role = roleOf(id);
     const li = document.createElement('li'); if (stale) li.className='stale';
-    const dot = document.createElement('span'); dot.className='dot'; dot.style.background = me ? '#ffb703' : p.color;
-    const nm = document.createElement('span'); nm.className='pname'; nm.textContent = me ? p.name+' (sinä)' : p.name;
+    const dot = document.createElement('span'); dot.className='dot';
+    dot.style.background = role==='seeker' ? '#ff4d4d' : role==='out' ? '#888' : me ? '#ffb703' : colorFor(id);
+    const nm = document.createElement('span'); nm.className='pname';
+    const tag = role==='seeker' ? ' · etsijä' : role==='out' ? ' · kiinni' : role==='runner' ? ' · pakenija' : '';
+    nm.textContent = (me ? p.name+' (sinä)' : p.name) + (state && state.host===id ? ' ★' : '') + (me ? '' : tag);
     const inf = document.createElement('span'); inf.className='pinfo';
-    inf.textContent = me ? 'tarkkuus ±'+p.acc+' m' : (myPos ? fmtDist(dist(myPos,p))+' · ' : '')+ago(p.t);
+    inf.textContent = me ? '±'+p.acc+' m' : (myPos ? fmtDist(dist(myPos,p))+' · ' : '')+ago(p.t);
     li.append(dot,nm,inf); ul.append(li);
-    if (p.marker) p.marker.setStyle({ fillOpacity: stale ? .35 : 1 });
   }
-  if (players.size <= 1) { const li=document.createElement('li'); li.textContent='Odotetaan muita pelaajia… Jaa koodi '+code+' kaverille.'; ul.append(li); }
+  const hidden = [...players.keys()].filter(id => !canSee(id) && roleOf(id)!=='out').length;
+  if (!state || state.phase==='lobby') {
+    const li = document.createElement('li');
+    li.textContent = players.size <= 1 ? 'Odotetaan muita pelaajia… Jaa koodi '+code+' kavereille.'
+      : isHost() ? 'Kun kaikki ovat paikalla, paina "Aloita peli".' : 'Odotetaan, että pelinjohtaja (★) aloittaa pelin.';
+    ul.append(li);
+  } else if (hidden > 0 && running()) {
+    const li = document.createElement('li'); li.style.opacity='.75';
+    li.textContent = hidden+' pelaaja'+(hidden>1?'a':'')+' piilossa sinulta.'; ul.append(li);
+  }
 }
-setInterval(() => { if (players.size) render(); }, 5000);
 
 function setStatus(s){ $('status').textContent = s; }
-
-async function keepAwake(){
-  try { if ('wakeLock' in navigator) { wakeLock = await navigator.wakeLock.request('screen'); } } catch {}
-}
-document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState==='visible' && $('game').style.display==='flex') { keepAwake(); send(); }
-});
+async function keepAwake(){ try { if ('wakeLock' in navigator) wakeLock = await navigator.wakeLock.request('screen'); } catch {} }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState==='visible' && $('game').style.display==='flex') { keepAwake(); send(); } });
 
 $('center').addEventListener('click', () => {
-  const pts = [...players.values()].map(p => [p.lat,p.lng]);
-  if (pts.length===1) map.setView(pts[0], 17); else if (pts.length) map.fitBounds(pts, { padding:[50,50], maxZoom:18 });
+  const pts = [...players.entries()].filter(([id]) => canSee(id)).map(([,p]) => [p.lat,p.lng]);
+  const z = running() ? zoneAt(Date.now()).cur : draft || (state && state.zone);
+  if (z) pts.push(...circlePts(z, z.r).filter((_,i)=>i%18===0));
+  if (pts.length===1) map.setView(pts[0], 17); else if (pts.length) map.fitBounds(pts, { padding:[30,30], maxZoom:18 });
 });
-
 $('share').addEventListener('click', async () => {
-  const url = location.href.split('#')[0]+'#'+code;
-  const text = 'Liity Hippapeliin, koodi '+code;
+  const url = location.href.split('#')[0]+'#'+code, text = 'Liity Hippapeliin, koodi '+code;
   try { if (navigator.share) { await navigator.share({ title:'Hippapeli', text, url }); return; } } catch (e) { if (e.name==='AbortError') return; }
   try { await navigator.clipboard.writeText(url); toast('Linkki kopioitu'); } catch { toast(url); }
 });
-
 $('leave').addEventListener('click', () => {
-  if (client) { client.publish(topicFor(myId), '', { retain:true }, () => client.end()); }
+  if (client) client.publish(topic('p/'+myId), '', { retain:true }, () => client.end());
   if (watchId!==null) navigator.geolocation.clearWatch(watchId);
   clearInterval(sendTimer);
   try { wakeLock && wakeLock.release(); } catch {}
   history.replaceState(null,'',location.pathname);
-  location.reload();
+  setTimeout(() => location.reload(), 300);
 });
+
+// Test hook: lets an automated test move the game clock forward on this phone only.
+window.__hp = { get state(){ return state; }, shift(ms){ if (running()) { state = { ...state, startAt: state.startAt - ms }; tick(); } } };
 }
 </script>
 </body>
