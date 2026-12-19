@@ -160,8 +160,10 @@ const BROKERS = ['wss://broker.hivemq.com:8884/mqtt', 'wss://broker.emqx.io:8084
 const PREFIX = 'hippapeli-test/v3/';
 const STALE_MS = 30000, SEND_EVERY_MS = 4000, TAG_RANGE_M = 25, OUT_GRACE_MS = 20000, CONFIRM_S = 10;
 // Shrink schedule: at fraction f of play time the zone slides (over 60 s) down to area fraction a.
-const PHASES = [{f:8/30,a:.6},{f:15/30,a:.35},{f:22/30,a:.15},{f:27/30,a:.05}];
-const SLIDE_MS = 60000, WARN_MS = 60000;
+// Shrinking, Fortnite-style: the border holds still, then closes fairly fast. Every 10 % of the play time
+// it closes one step (a third of the gap is spent closing), 9 steps in all, reaching the final zone at 90 %.
+const STEPS = 9;
+function shrinkPlan(){ const gap = times().play/10, slide = Math.max(10000, gap/3); return { gap, slide, warn: Math.min(30000, gap-slide) }; }
 const COLORS = ['#3fa7ff','#7bd389','#c58cff','#4dd0e1','#aed581','#ffd166','#90caf9','#b39ddb'];
 const $ = id => document.getElementById(id);
 const store = { get(k){ try { return localStorage.getItem(k) } catch { return null } }, set(k,v){ try { localStorage.setItem(k,v) } catch {} } };
@@ -268,24 +270,20 @@ function roleOf(id){
 }
 function times(){ const t0 = state.startAt + state.head*60000; return { t0, end: t0 + state.dur*60000, play: state.dur*60000 }; }
 function zoneAt(now){ // current zone and the next target, the same on every phone
-  const z = state.zone, { t0, play } = times(), minA = finalArea(state);
-  let area = 1, next = null;
-  for (const p0 of PHASES) {
-    const ph = { ...p0, a: scaleArea(p0.a, minA) };
-    const s = t0 + ph.f*play;
-    if (now >= s + SLIDE_MS) { area = ph.a; continue; }
-    if (now >= s) area = area + (ph.a-area)*((now-s)/SLIDE_MS);
-    next = { ...ph, start: s }; break;
+  const z = state.zone, { t0 } = times(), { gap, slide } = shrinkPlan(), minA = finalArea(state);
+  let p = 0, next = null;                       // p = progress from start (0) to the final zone (1)
+  for (let i = 1; i <= STEPS; i++) {
+    const s = t0 + i*gap, from = (i-1)/STEPS, to = i/STEPS;
+    if (now >= s + slide) { p = to; continue; }
+    if (now >= s) p = from + (to-from)*((now-s)/slide);
+    next = { p: to, start: s, idx: i }; break;
   }
-  const prog = a => minA >= 1 ? 0 : (1-Math.sqrt(a))/(1-Math.sqrt(minA));   // 0 at start, 1 at the final zone
-  const centre = a => { const k = prog(a); return { lat:z.lat+(state.endC.lat-z.lat)*k, lng:z.lng+(state.endC.lng-z.lng)*k }; };
+  const centre = q => ({ lat:z.lat+(state.endC.lat-z.lat)*q, lng:z.lng+(state.endC.lng-z.lng)*q });
   const custom = state.endMode==='custom' && state.endZone;
-  const at = a => custom ? { ...centre(a), k:1, pts: morphPts(state, prog(a)) } : { ...centre(a), k: Math.sqrt(a) };
-  return { cur: at(area), nxt: next ? { ...at(next.a), start: next.start, a: next.a } : null };
+  const at = q => custom ? { ...centre(q), k:1, pts: morphPts(state, q) } : { ...centre(q), k: 1 - q*(1-Math.sqrt(minA)) };
+  return { cur: at(p), nxt: next ? { ...at(next.p), start: next.start, idx: next.idx } : null };
 }
-// The phase table is written for a 5 % final zone; other final sizes stretch it.
 const finalArea = st => st.endMode==='custom' && st.endZone ? 0.05 : Math.min(1, Math.max(0.01, st.endA ?? 0.05));
-const scaleArea = (a, fin) => fin + (a - 0.05) / 0.95 * (1 - fin);
 // Reveals: every pingEvery minutes seekers see the runners, either as a snapshot or live for liveSec seconds.
 const pingInterval = () => (state.pingEvery ?? 3) * 60000;
 function liveReveal(now){
@@ -618,7 +616,7 @@ function drawZone(){
   const pts = curPts(z, cur), world = [[-85,-180],[-85,180],[85,180],[85,-180]];
   maskLayer = L.polygon([world, pts], { stroke:false, fillColor:'#000', fillOpacity:.35, interactive:false }).addTo(map);
   zoneLayer = L.polygon(pts, { color:'#ffb703', weight:3, fill:false, interactive:false }).addTo(map);
-  if (nxt && Date.now() >= nxt.start - WARN_MS)
+  if (nxt)
     nextLayer = L.polygon(curPts(z, nxt), { color:'#fff', weight:2, dashArray:'8 8', fill:false, interactive:false }).addTo(map);
   else if (!running() && state && state.endMode==='custom' && state.endZone)
     nextLayer = L.polygon(zonePts(state.endZone), { color:'#ff4d4d', weight:3, dashArray:'6 6', fill:false, interactive:false }).addTo(map);
@@ -714,8 +712,9 @@ function tick(){
         if (!first && myRole==='runner') { toast(state.liveSec ? 'Paljastus: etsijät näkevät sijaintisi '+how+'.' : 'Paljastus: etsijät näkivät sijaintisi kartalla. Et jäänyt kiinni.'); buzz([100,80,100]); }
       }
     }
-    if (nxt && now >= nxt.start - WARN_MS && now < nxt.start && lastWarnIdx !== nxt.a) {
-      lastWarnIdx = nxt.a; toast('Raja kutistuu minuutin päästä. Uusi raja näkyy katkoviivana.'); buzz([200,100,200]);
+    const warn = shrinkPlan().warn;
+    if (nxt && now >= nxt.start - warn && now < nxt.start && lastWarnIdx !== nxt.idx) {
+      lastWarnIdx = nxt.idx; toast('Raja alkaa sulkeutua '+Math.round((nxt.start-now)/1000)+' s päästä. Uusi raja näkyy katkoviivana.'); buzz([200,100,200]);
     }
     // Outside the zone: 20 s grace, then a runner shows on the seekers' maps until back inside.
     if (myPos && myRole!=='out' && now >= t0 && !insideZone(myPos, state.zone.type ? state.zone : { type:'circle', ...state.zone }, cur, cur.k)) {
@@ -797,7 +796,7 @@ $('leave').addEventListener('click', () => {
 });
 
 // Test hook: lets an automated test move the game clock forward on this phone only.
-window.__hp = { get state(){ return state; }, shift(ms){ if (running()) { state = { ...state, startAt: state.startAt - ms }; tick(); } } };
+window.__hp = { get state(){ return state; }, zoneAt, shift(ms){ if (running()) { state = { ...state, startAt: state.startAt - ms }; tick(); } } };
 }
 </script>
 </body>
