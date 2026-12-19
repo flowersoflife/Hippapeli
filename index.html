@@ -39,7 +39,7 @@ label{display:block;font-weight:600;margin:14px 0 6px}
 #map{position:absolute;inset:0}
 #blind{position:absolute;inset:0;z-index:1000;background:#000e;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px}
 #blind b{font-size:56px;font-variant-numeric:tabular-nums}
-#panel{padding:8px 12px calc(10px + env(safe-area-inset-bottom));max-height:48vh;overflow:auto}
+#panel{padding:8px 12px calc(10px + env(safe-area-inset-bottom));max-height:42vh;overflow:auto}
 #hint{display:none;background:var(--warn);border-radius:10px;padding:8px 12px;margin:4px 0 8px;font-size:14px}
 #alert{display:none;background:var(--seek);color:#fff;font-weight:700;border-radius:10px;padding:8px 12px;margin:4px 0 8px}
 #setup{display:none}
@@ -56,6 +56,12 @@ label{display:block;font-weight:600;margin:14px 0 6px}
 #tagBtn{display:none;width:100%;min-height:60px;font-size:22px;margin-bottom:8px}
 .lbl{background:#1b1b1b;color:#fff;border:0;border-radius:8px;font-weight:700;padding:2px 6px;box-shadow:none}
 .lbl::before{display:none}
+.h-move,.h-pt,.h-mid{border-radius:50%;box-sizing:border-box}
+.h-move{background:#ffb703;border:3px solid #1b1b1b;box-shadow:0 0 0 3px #ffb70355}
+.h-move::after{content:"";position:absolute;inset:9px;border-radius:50%;background:#1b1b1b}
+.h-pt{background:#fff;border:3px solid #1b1b1b}
+.h-pt.sel{background:#ff4d4d}
+.h-mid{background:#ffffffaa;border:2px dashed #1b1b1b;color:#1b1b1b;font-weight:800;text-align:center;line-height:18px;font-size:16px}
 .modal{position:fixed;inset:0;background:#000b;z-index:3000;display:none;align-items:center;justify-content:center;padding:20px}
 .modal>div{background:var(--bg);border:2px solid #ffffff33;border-radius:16px;padding:20px;max-width:380px;width:100%;text-align:center}
 .modal h2{margin:0 0 8px;font-size:26px;line-height:1.1}
@@ -99,9 +105,11 @@ label{display:block;font-weight:600;margin:14px 0 6px}
     <button id="tagBtn" class="red">Kiinni!</button>
     <div id="setup">
       <b>Pelin asetukset</b> <small>(vain pelinjohtaja näkee nämä)</small>
-      <label for="radius">Alueen säde: <span id="radiusV">300</span> m</label>
+      <div class="btns shapes" style="margin-top:8px"><button data-shape="circle">Ympyrä</button><button data-shape="square" class="ghost">Neliö</button><button data-shape="poly" class="ghost">Oma muoto</button></div>
+      <label for="radius">Alueen koko: <span id="radiusV">300</span> m</label>
       <input type="range" id="radius" min="80" max="1500" step="10" value="300">
-      <small>Siirrä aluetta napauttamalla karttaa.</small>
+      <small id="shapeHelp"></small>
+      <div class="btns" style="margin-top:6px"><button id="delPt" class="ghost" style="display:none">Poista valittu piste</button></div>
       <div class="row">
         <div><label for="dur">Kesto</label><select id="dur"><option value="5">5 min (testi)</option><option value="15">15 min</option><option value="30" selected>30 min</option><option value="45">45 min</option><option value="60">60 min</option></select></div>
         <div><label for="head">Etumatka</label><select id="head"><option value="0.5">30 s</option><option value="1">1 min</option><option value="2" selected>2 min</option><option value="3">3 min</option></select></div>
@@ -138,7 +146,7 @@ label{display:block;font-weight:600;margin:14px 0 6px}
 <script>
 {
 const BROKERS = ['wss://broker.hivemq.com:8884/mqtt', 'wss://broker.emqx.io:8084/mqtt'];
-const PREFIX = 'hippapeli-test/v2/';
+const PREFIX = 'hippapeli-test/v3/';
 const STALE_MS = 30000, SEND_EVERY_MS = 4000, TAG_RANGE_M = 25, OUT_GRACE_MS = 20000, CONFIRM_S = 10;
 // Shrink schedule: at fraction f of play time the zone slides (over 60 s) down to area fraction a.
 const PHASES = [{f:8/30,a:.6},{f:15/30,a:.35},{f:22/30,a:.15},{f:27/30,a:.05}];
@@ -178,6 +186,37 @@ function offset(c, distM, bearing){ // the point distM metres from c towards bea
   return { lat: c.lat + distM*Math.cos(bearing)/111320, lng: c.lng + distM*Math.sin(bearing)/(111320*Math.cos(rad(c.lat))) };
 }
 const circlePts = (c,r) => Array.from({length:72}, (_,i) => { const p=offset(c,r,i/72*2*Math.PI); return [p.lat,p.lng]; });
+// A zone is {type:'circle', lat, lng, r} or {type:'poly', lat, lng (centre), r (mean size), pts:[[lat,lng],…]}.
+// It shrinks by scaling every point by k around a centre that drifts towards endC.
+function zonePts(z, c, k){
+  c = c || z; k = k ?? 1;
+  if (z.type==='poly') return z.pts.map(([a,b]) => [c.lat+(a-z.lat)*k, c.lng+(b-z.lng)*k]);
+  return circlePts(c, z.r*k);
+}
+function centroid(pts){ const n=pts.length; return { lat: pts.reduce((s,p)=>s+p[0],0)/n, lng: pts.reduce((s,p)=>s+p[1],0)/n }; }
+function polyMeta(pts){ const c = centroid(pts); return { type:'poly', pts, ...c, r: Math.round(pts.reduce((s,p)=>s+dist(c,{lat:p[0],lng:p[1]}),0)/pts.length) }; }
+function inPoly(pos, pts){ // ray casting; fine at playground scale
+  let inside = false;
+  for (let i=0, j=pts.length-1; i<pts.length; j=i++) {
+    const [yi,xi] = pts[i], [yj,xj] = pts[j];
+    if ((yi>pos.lat) !== (yj>pos.lat) && pos.lng < (xj-xi)*(pos.lat-yi)/(yj-yi)+xi) inside = !inside;
+  }
+  return inside;
+}
+function insideZone(pos, z, c, k){ return z.type==='poly' ? inPoly(pos, zonePts(z,c,k)) : dist(pos,c) <= z.r*k; }
+const ringPts = (c, r, n, rot) => Array.from({length:n}, (_,i) => { const p = offset(c, r, rot + i/n*2*Math.PI); return [p.lat,p.lng]; });
+function makeShape(type, c, r){
+  if (type==='square') return polyMeta(ringPts(c, r, 4, Math.PI/4));
+  if (type==='poly') return polyMeta(ringPts(c, r, 6, 0));
+  return { type:'circle', lat:c.lat, lng:c.lng, r };
+}
+function pickEnd(z){ // a random point well inside the zone for it to close in on
+  for (let i=0; i<300; i++) {
+    const p = offset(z, z.r*0.6*Math.sqrt(Math.random()), Math.random()*2*Math.PI);
+    if (insideZone(p, z, z, 0.85)) return p;
+  }
+  return { lat:z.lat, lng:z.lng };
+}
 
 // ---------- rules derived from the shared state and the clock ----------
 const isHost = () => state ? state.host===myId : iAmCreator;
@@ -200,8 +239,8 @@ function zoneAt(now){ // current zone and the next target, the same on every pho
     next = { ...ph, start: s }; break;
   }
   const centre = a => { const k = (1-Math.sqrt(a))/(1-Math.sqrt(minA)); return { lat:z.lat+(state.endC.lat-z.lat)*k, lng:z.lng+(state.endC.lng-z.lng)*k }; };
-  return { cur: { ...centre(area), r: z.r*Math.sqrt(area) },
-           nxt: next ? { ...centre(next.a), r: z.r*Math.sqrt(next.a), start: next.start, a: next.a } : null };
+  return { cur: { ...centre(area), k: Math.sqrt(area) },
+           nxt: next ? { ...centre(next.a), k: Math.sqrt(next.a), start: next.start, a: next.a } : null };
 }
 const pingInterval = () => (state.dur <= 15 ? 2 : 3) * 60000;
 function runnersLeft(){
@@ -231,27 +270,94 @@ function initMap(){
   if (map) return;
   map = L.map('map', { zoomControl:true }).setView([60.17,24.94], 15);
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom:19, attribution:'© OpenStreetMap' }).addTo(map);
-  map.on('click', e => { if (canEditZone()) { draft = { r:+$('radius').value, ...draft, lat:e.latlng.lat, lng:e.latlng.lng }; publishLobby(); } });
+  map.on('click', e => {
+    if (!canEditZone()) return;
+    if (!draft) draft = makeShape(shape, { lat:e.latlng.lat, lng:e.latlng.lng }, +$('radius').value);
+    else if (draft.type==='circle') draft = { ...draft, lat:e.latlng.lat, lng:e.latlng.lng };
+    else { selPt = -1; }
+    publishLobby(true);
+  });
 }
 const canEditZone = () => isHost() && !running();
 
 // ---------- host setup ----------
+let shape = 'circle', selPt = -1, editLayer = null;
 function ensureDraft(){
   if (draft || !myPos) return;
-  draft = { lat:myPos.lat, lng:myPos.lng, r:+$('radius').value };
-  publishLobby();
+  draft = makeShape(shape, myPos, +$('radius').value);
+  publishLobby(true); fitZone();
 }
-function publishLobby(){
+function publishLobby(rebuild){
   if (!isHost() || !draft) return;
-  const s = { phase:'lobby', host:myId, zone:{ lat:draft.lat, lng:draft.lng, r:draft.r }, endC:{ lat:draft.lat, lng:draft.lng },
+  const s = { phase:'lobby', host:myId, zone:draft, endC:{ lat:draft.lat, lng:draft.lng },
     dur:+$('dur').value, head:+$('head').value, mode:$('mode').value, seekers:[], startAt:0 };
   setState(s); pub('state', s, true);
+  if (rebuild !== false) buildEditor();
 }
-$('radius').addEventListener('input', () => { $('radiusV').textContent=$('radius').value; if (draft) { draft.r=+$('radius').value; publishLobby(); } });
+function fitZone(){ if (map && draft) map.fitBounds(zonePts(draft), { padding:[24,24], maxZoom:18 }); }
+function syncShapeUi(){
+  for (const b of document.querySelectorAll('.shapes button')) b.className = b.dataset.shape===shape ? '' : 'ghost';
+  $('shapeHelp').textContent = shape==='circle' ? 'Raahaa keltaista keskipistettä tai napauta karttaa siirtääksesi aluetta.'
+    : 'Raahaa kulmapisteitä yksitellen ja keltaista keskipistettä siirtääksesi koko aluetta. Napauta +-merkkiä lisätäksesi pisteen kahden pisteen väliin.';
+  $('delPt').style.display = draft && draft.type==='poly' && selPt >= 0 ? '' : 'none';
+  if (draft) { $('radius').value = Math.min(1500, Math.max(80, draft.r)); $('radiusV').textContent = draft.r; }
+}
+for (const b of document.querySelectorAll('.shapes button')) b.addEventListener('click', () => {
+  shape = b.dataset.shape; selPt = -1;
+  const c = draft || myPos; if (!c) { syncShapeUi(); return toast('Odota, että sijaintisi löytyy.'); }
+  draft = makeShape(shape, { lat:c.lat, lng:c.lng }, draft ? draft.r : +$('radius').value);
+  publishLobby(true); fitZone();
+});
+$('radius').addEventListener('change', fitZone);
+$('radius').addEventListener('input', () => {
+  const r = +$('radius').value; $('radiusV').textContent = r;
+  if (!draft) return;
+  if (draft.type==='poly') { const k = r/draft.r; draft = polyMeta(draft.pts.map(([a,b]) => [draft.lat+(a-draft.lat)*k, draft.lng+(b-draft.lng)*k])); }
+  else draft = { ...draft, r };
+  publishLobby(true);
+});
+$('delPt').addEventListener('click', () => {
+  if (!draft || draft.type!=='poly' || selPt < 0) return;
+  if (draft.pts.length <= 3) return toast('Alueessa pitää olla vähintään 3 pistettä.');
+  draft = polyMeta(draft.pts.filter((_,i) => i!==selPt)); selPt = -1; publishLobby(true);
+});
+// Draggable handles for the host: centre (moves the whole zone), corner points, and + between corners.
+function buildEditor(){
+  if (editLayer) { map.removeLayer(editLayer); editLayer = null; }
+  syncShapeUi();
+  if (!map || !draft || !canEditZone()) return;
+  editLayer = L.layerGroup().addTo(map);
+  const icon = (cls, size, html) => L.divIcon({ className:'', html:'<div class="'+cls+'" style="width:'+size+'px;height:'+size+'px;position:relative">'+(html||'')+'</div>', iconSize:[size,size], iconAnchor:[size/2,size/2] });
+  const mv = L.marker([draft.lat, draft.lng], { draggable:true, icon:icon('h-move', 34), zIndexOffset:1000 }).addTo(editLayer);
+  mv.on('drag', e => {
+    const p = e.target.getLatLng(), dLat = p.lat-draft.lat, dLng = p.lng-draft.lng;
+    draft = draft.type==='poly' ? polyMeta(draft.pts.map(([a,b]) => [a+dLat, b+dLng])) : { ...draft, lat:p.lat, lng:p.lng };
+    drawZone();
+    editLayer.eachLayer(m => { if (m !== mv && m.ptIndex !== undefined) m.setLatLng(m.ptIndex >= 0 ? draft.pts[m.ptIndex] : midOf(-m.ptIndex-1)); });
+  });
+  mv.on('dragend', () => publishLobby(true));
+  if (draft.type !== 'poly') return;
+  const midOf = i => { const a = draft.pts[i], b = draft.pts[(i+1)%draft.pts.length]; return [(a[0]+b[0])/2, (a[1]+b[1])/2]; };
+  draft.pts.forEach((pt, i) => {
+    const m = L.marker(pt, { draggable:true, icon:icon('h-pt'+(i===selPt?' sel':''), 26), zIndexOffset:900 }).addTo(editLayer);
+    m.ptIndex = i;
+    m.on('drag', e => { const p = e.target.getLatLng(); draft.pts[i] = [p.lat, p.lng]; drawZone(); });
+    m.on('dragend', () => { draft = polyMeta(draft.pts); selPt = i; publishLobby(true); });
+    m.on('click', () => { selPt = selPt===i ? -1 : i; buildEditor(); });
+  });
+  draft.pts.forEach((_, i) => {
+    const m = L.marker(midOf(i), { icon:icon('h-mid', 24, '+'), zIndexOffset:800 }).addTo(editLayer);
+    m.ptIndex = -i-1;
+    m.on('click', () => { const pts = [...draft.pts]; pts.splice(i+1, 0, midOf(i)); draft = polyMeta(pts); selPt = i+1; publishLobby(true); });
+  });
+}
 ['dur','head','mode'].forEach(id => $(id).addEventListener('change', publishLobby));
 $('centerMe').addEventListener('click', () => {
   if (!myPos) return toast('Sijaintiasi ei ole vielä löytynyt.');
-  draft = { lat:myPos.lat, lng:myPos.lng, r:+$('radius').value }; publishLobby(); map.setView([myPos.lat,myPos.lng]);
+  draft = draft && draft.type==='poly'
+    ? polyMeta(draft.pts.map(([a,b]) => [a+myPos.lat-draft.lat, b+myPos.lng-draft.lng]))
+    : makeShape(shape, myPos, draft ? draft.r : +$('radius').value);
+  publishLobby(true); fitZone();
 });
 
 $('startBtn').addEventListener('click', () => {
@@ -261,15 +367,14 @@ $('startBtn').addEventListener('click', () => {
   if (n < 1) return toast('Tarvitaan vähintään 2 pelaajaa.');
   const pool = [...ids], seekers = [];
   while (seekers.length < n) seekers.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0]);
-  // The zone closes in on a random point inside itself, at most 60 % of the radius from the centre.
-  const endC = offset(draft, draft.r*0.6*Math.sqrt(Math.random()), Math.random()*2*Math.PI);
-  const s = { phase:'running', host:myId, zone:{ lat:draft.lat, lng:draft.lng, r:draft.r }, endC,
+  const endC = pickEnd(draft);
+  const s = { phase:'running', host:myId, zone:draft, endC,
     dur:+$('dur').value, head:+$('head').value, mode:$('mode').value, seekers, startAt:Date.now()+2000 };
   caught = false; send();
-  setState(s); pub('state', s, true);
+  setState(s); pub('state', s, true); buildEditor();
 });
 
-$('againBtn').addEventListener('click', () => { $('endModal').style.display='none'; caught = false; send(); publishLobby(); });
+$('againBtn').addEventListener('click', () => { $('endModal').style.display='none'; caught = false; send(); publishLobby(true); });
 $('endClose').addEventListener('click', () => $('endModal').style.display='none');
 
 // ---------- GPS ----------
@@ -316,7 +421,8 @@ function connect(i){
     ok = true; setStatus(gpsOk ? 'Yhteys ok' : denied ? 'Ei sijaintilupaa' : 'Haetaan sijaintia…');
     client.subscribe([topic('p/+'), topic('state'), topic('ev')]);
     send();
-    if (iAmCreator && !state) publishLobby();
+    // Anything the host decided while offline goes out now (publishing drops messages while disconnected).
+    if (isHost()) { if (state && state.phase!=='lobby') pub('state', state, true); else publishLobby(false); }
   });
   client.on('message', (t, buf) => {
     const s = buf.toString(), sub = t.slice((PREFIX+code+'/').length);
@@ -350,8 +456,8 @@ function setState(s){
   const prev = state;
   state = s;
   if (s.phase==='lobby' && !isHost()) draft = null;
-  if (s.phase==='lobby' && isHost() && !draft) draft = { ...s.zone };
-  if (!prev || prev.phase!==s.phase || prev.startAt!==s.startAt) { pings = []; lastPingIdx = -1; lastWarnIdx = -1; }
+  if (s.phase==='lobby' && isHost() && !draft) { draft = s.zone.type ? s.zone : { type:'circle', ...s.zone }; shape = draft.type==='circle' ? 'circle' : shape==='square' ? 'square' : 'poly'; }
+  if (!prev || prev.phase!==s.phase || prev.startAt!==s.startAt) { pings = []; lastPingIdx = -1; lastWarnIdx = -1; buildEditor(); }
   drawZone(); tick();
 }
 
@@ -399,14 +505,15 @@ function drawZone(){
   if (!map) return;
   for (const l of [zoneLayer,nextLayer,maskLayer]) if (l) map.removeLayer(l);
   zoneLayer = nextLayer = maskLayer = null;
-  let cur, nxt = null;
-  if (running()) ({ cur, nxt } = zoneAt(Date.now()));
-  else if (draft) cur = draft; else if (state) cur = state.zone; else return;
-  const world = [[-85,-180],[-85,180],[85,180],[85,-180]];
-  maskLayer = L.polygon([world, circlePts(cur, cur.r)], { stroke:false, fillColor:'#000', fillOpacity:.35, interactive:false }).addTo(map);
-  zoneLayer = L.polygon(circlePts(cur, cur.r), { color:'#ffb703', weight:3, fill:false, interactive:false }).addTo(map);
+  let z, cur, nxt = null;
+  if (running()) { z = state.zone; ({ cur, nxt } = zoneAt(Date.now())); }
+  else { z = (isHost() && draft) || (state && state.zone); if (!z) return; cur = { lat:z.lat, lng:z.lng, k:1 }; }
+  if (!z.type) z = { type:'circle', ...z };
+  const pts = zonePts(z, cur, cur.k), world = [[-85,-180],[-85,180],[85,180],[85,-180]];
+  maskLayer = L.polygon([world, pts], { stroke:false, fillColor:'#000', fillOpacity:.35, interactive:false }).addTo(map);
+  zoneLayer = L.polygon(pts, { color:'#ffb703', weight:3, fill:false, interactive:false }).addTo(map);
   if (nxt && Date.now() >= nxt.start - WARN_MS)
-    nextLayer = L.polygon(circlePts(nxt, nxt.r), { color:'#fff', weight:2, dashArray:'8 8', fill:false, interactive:false }).addTo(map);
+    nextLayer = L.polygon(zonePts(z, nxt, nxt.k), { color:'#fff', weight:2, dashArray:'8 8', fill:false, interactive:false }).addTo(map);
 }
 
 function upsert(id, d){
@@ -498,7 +605,7 @@ function tick(){
       lastWarnIdx = nxt.a; toast('Raja kutistuu minuutin päästä. Uusi raja näkyy katkoviivana.'); buzz([200,100,200]);
     }
     // Outside the zone: 20 s grace, then a runner shows on the seekers' maps until back inside.
-    if (myPos && myRole!=='out' && now >= t0 && dist(myPos, cur) > cur.r) {
+    if (myPos && myRole!=='out' && now >= t0 && !insideZone(myPos, state.zone.type ? state.zone : { type:'circle', ...state.zone }, cur, cur.k)) {
       if (!outSince) { outSince = now; buzz([500,200,500]); }
       const left = OUT_GRACE_MS - (now-outSince);
       showAlert(left > 0 ? 'Olet rajan ulkopuolella! Palaa alueelle '+Math.ceil(left/1000)+' s kuluessa.'
@@ -558,8 +665,8 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 
 $('center').addEventListener('click', () => {
   const pts = [...players.entries()].filter(([id]) => canSee(id)).map(([,p]) => [p.lat,p.lng]);
-  const z = running() ? zoneAt(Date.now()).cur : draft || (state && state.zone);
-  if (z) pts.push(...circlePts(z, z.r).filter((_,i)=>i%18===0));
+  const z = (running() || !isHost() || !draft) ? state && state.zone : draft;
+  if (z) { const c = running() ? zoneAt(Date.now()).cur : { lat:z.lat, lng:z.lng, k:1 }; pts.push(...zonePts(z.type ? z : { type:'circle', ...z }, c, c.k)); }
   if (pts.length===1) map.setView(pts[0], 17); else if (pts.length) map.fitBounds(pts, { padding:[30,30], maxZoom:18 });
 });
 $('share').addEventListener('click', async () => {
