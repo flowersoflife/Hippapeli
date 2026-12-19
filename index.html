@@ -61,6 +61,7 @@ label{display:block;font-weight:600;margin:14px 0 6px}
 .h-move::after{content:"";position:absolute;inset:9px;border-radius:50%;background:#1b1b1b}
 .h-pt{background:#fff;border:3px solid #1b1b1b}
 .h-pt.sel{background:#ff4d4d}
+.h-end{border-radius:50%;box-sizing:border-box;background:#ff4d4d;border:3px solid #fff;box-shadow:0 0 0 2px #1b1b1b}
 .h-mid{background:#ffffffaa;border:2px dashed #1b1b1b;color:#1b1b1b;font-weight:800;text-align:center;line-height:18px;font-size:16px}
 .modal{position:fixed;inset:0;background:#000b;z-index:3000;display:none;align-items:center;justify-content:center;padding:20px}
 .modal>div{background:var(--bg);border:2px solid #ffffff33;border-radius:16px;padding:20px;max-width:380px;width:100%;text-align:center}
@@ -122,6 +123,11 @@ label{display:block;font-weight:600;margin:14px 0 6px}
         <div><label for="pingEvery">Paljastusväli (s)</label><input id="pingEvery" type="number" inputmode="numeric" min="0" max="3600" step="1" value="180"><small>0 = ei koskaan</small></div>
         <div><label for="pingMode">Paljastuksessa näkyy</label><select id="pingMode"><option value="0">Sen hetken sijainti</option><option value="15">Live-sijainti 15 s</option><option value="30">Live-sijainti 30 s</option><option value="60">Live-sijainti 60 s</option></select></div>
       </div>
+      <div class="row">
+        <div><label for="endMode">Loppualue</label><select id="endMode"><option value="random">Arvotaan</option><option value="custom">Valitsen itse</option></select></div>
+        <div><label for="endPct">Loppualueen koko (%)</label><input id="endPct" type="number" inputmode="numeric" min="1" max="100" step="1" value="5"></div>
+      </div>
+      <small id="endHelp">Raja pienenee lopuksi tähän kokoon alkuperäisestä pinta-alasta. Arvottu paikka on aina alueen sisällä.</small>
       <div class="btns" style="margin:12px 0"><button id="centerMe" class="ghost">Alue minun kohdalleni</button><button id="startBtn">Aloita peli</button></div>
     </div>
     <ul id="players"></ul>
@@ -234,18 +240,22 @@ function roleOf(id){
 }
 function times(){ const t0 = state.startAt + state.head*60000; return { t0, end: t0 + state.dur*60000, play: state.dur*60000 }; }
 function zoneAt(now){ // current zone and the next target, the same on every phone
-  const z = state.zone, { t0, play } = times(), minA = PHASES[PHASES.length-1].a;
+  const z = state.zone, { t0, play } = times(), minA = finalArea(state);
   let area = 1, next = null;
-  for (const ph of PHASES) {
+  for (const p0 of PHASES) {
+    const ph = { ...p0, a: scaleArea(p0.a, minA) };
     const s = t0 + ph.f*play;
     if (now >= s + SLIDE_MS) { area = ph.a; continue; }
     if (now >= s) area = area + (ph.a-area)*((now-s)/SLIDE_MS);
     next = { ...ph, start: s }; break;
   }
-  const centre = a => { const k = (1-Math.sqrt(a))/(1-Math.sqrt(minA)); return { lat:z.lat+(state.endC.lat-z.lat)*k, lng:z.lng+(state.endC.lng-z.lng)*k }; };
+  const centre = a => { const k = minA >= 1 ? 0 : (1-Math.sqrt(a))/(1-Math.sqrt(minA)); return { lat:z.lat+(state.endC.lat-z.lat)*k, lng:z.lng+(state.endC.lng-z.lng)*k }; };
   return { cur: { ...centre(area), k: Math.sqrt(area) },
            nxt: next ? { ...centre(next.a), k: Math.sqrt(next.a), start: next.start, a: next.a } : null };
 }
+// The phase table is written for a 5 % final zone; other final sizes stretch it.
+const finalArea = st => Math.min(1, Math.max(0.01, st.endA ?? 0.05));
+const scaleArea = (a, fin) => fin + (a - 0.05) / 0.95 * (1 - fin);
 // Reveals: every pingEvery minutes seekers see the runners, either as a snapshot or live for liveSec seconds.
 const pingInterval = () => (state.pingEvery ?? 3) * 60000;
 function liveReveal(now){
@@ -283,7 +293,7 @@ function initMap(){
   map.on('click', e => {
     if (!canEditZone()) return;
     if (!draft) draft = makeShape(shape, { lat:e.latlng.lat, lng:e.latlng.lng }, +$('radius').value);
-    else if (draft.type==='circle') draft = { ...draft, lat:e.latlng.lat, lng:e.latlng.lng };
+    else if (draft.type==='circle') { if (endPick) endPick = { lat:endPick.lat+e.latlng.lat-draft.lat, lng:endPick.lng+e.latlng.lng-draft.lng }; draft = { ...draft, lat:e.latlng.lat, lng:e.latlng.lng }; }
     else { selPt = -1; }
     publishLobby(true);
   });
@@ -299,11 +309,20 @@ function ensureDraft(){
 }
 function publishLobby(rebuild){
   if (!isHost() || !draft) return;
-  const s = { phase:'lobby', host:myId, zone:draft, endC:{ lat:draft.lat, lng:draft.lng },
+  const s = { phase:'lobby', host:myId, zone:draft, ...endSettings(),
     dur:durMin(), head:+$('head').value, mode:$('mode').value, ...revealSettings(), seekers:[], startAt:0 };
   setState(s); pub('state', s, true);
   if (rebuild !== false) buildEditor();
 }
+let endPick = null;               // host's chosen centre for the final zone
+const endPctVal = () => clampNum('endPct', 1, 100, 5);
+function endSettings(){
+  const custom = $('endMode').value==='custom';
+  if (custom && !endPick) endPick = { lat:draft.lat, lng:draft.lng };
+  return { endMode: custom ? 'custom' : 'random', endA: endPctVal()/100, endC: custom ? { ...endPick } : { lat:draft.lat, lng:draft.lng } };
+}
+$('endMode').addEventListener('change', () => { endPick = null; publishLobby(true); });
+$('endPct').addEventListener('change', () => { $('endPct').value = endPctVal(); publishLobby(false); });
 function fitZone(){ if (map && draft) map.fitBounds(zonePts(draft), { padding:[24,24], maxZoom:18 }); }
 function syncShapeUi(){
   for (const b of document.querySelectorAll('.shapes button')) b.className = b.dataset.shape===shape ? '' : 'ghost';
@@ -313,7 +332,7 @@ function syncShapeUi(){
   if (draft) { $('radius').value = Math.min(1500, Math.max(80, draft.r)); $('radiusV').textContent = draft.r; }
 }
 for (const b of document.querySelectorAll('.shapes button')) b.addEventListener('click', () => {
-  shape = b.dataset.shape; selPt = -1;
+  shape = b.dataset.shape; selPt = -1; endPick = null;
   const c = draft || myPos; if (!c) { syncShapeUi(); return toast('Odota, että sijaintisi löytyy.'); }
   draft = makeShape(shape, { lat:c.lat, lng:c.lng }, draft ? draft.r : +$('radius').value);
   publishLobby(true); fitZone();
@@ -342,10 +361,20 @@ function buildEditor(){
   mv.on('drag', e => {
     const p = e.target.getLatLng(), dLat = p.lat-draft.lat, dLng = p.lng-draft.lng;
     draft = draft.type==='poly' ? polyMeta(draft.pts.map(([a,b]) => [a+dLat, b+dLng])) : { ...draft, lat:p.lat, lng:p.lng };
+    if (endPick) { endPick = { lat:endPick.lat+dLat, lng:endPick.lng+dLng }; if (endMk) endMk.setLatLng(endPick); }
+    if (state) state = { ...state, zone:draft, ...endSettings() };
     drawZone();
     editLayer.eachLayer(m => { if (m !== mv && m.ptIndex !== undefined) m.setLatLng(m.ptIndex >= 0 ? draft.pts[m.ptIndex] : midOf(-m.ptIndex-1)); });
   });
   mv.on('dragend', () => publishLobby(true));
+  let endMk = null;
+  if ($('endMode').value==='custom') {
+    if (!endPick) endPick = { lat:draft.lat, lng:draft.lng };
+    endMk = L.marker([endPick.lat, endPick.lng], { draggable:true, icon:icon('h-end', 24), zIndexOffset:1100 }).addTo(editLayer);
+    endMk.bindTooltip('Loppualue', { permanent:true, direction:'top', offset:[0,-12], className:'lbl' });
+    endMk.on('drag', e => { const q = e.target.getLatLng(); endPick = { lat:q.lat, lng:q.lng }; if (state) state = { ...state, ...endSettings() }; drawZone(); });
+    endMk.on('dragend', () => { if (!insideZone(endPick, draft, draft, 1)) toast('Loppualueen keskipisteen pitää olla pelialueen sisällä.'); publishLobby(false); });
+  }
   if (draft.type !== 'poly') return;
   const midOf = i => { const a = draft.pts[i], b = draft.pts[(i+1)%draft.pts.length]; return [(a[0]+b[0])/2, (a[1]+b[1])/2]; };
   draft.pts.forEach((pt, i) => {
@@ -370,6 +399,7 @@ $('dur').addEventListener('change', () => { $('dur').value = durMin(); });
 $('pingEvery').addEventListener('change', () => { const sec = clampNum('pingEvery', 0, 3600, 180); $('pingEvery').value = sec ? Math.max(10, sec) : 0; });
 $('centerMe').addEventListener('click', () => {
   if (!myPos) return toast('Sijaintiasi ei ole vielä löytynyt.');
+  endPick = null;
   draft = draft && draft.type==='poly'
     ? polyMeta(draft.pts.map(([a,b]) => [a+myPos.lat-draft.lat, b+myPos.lng-draft.lng]))
     : makeShape(shape, myPos, draft ? draft.r : +$('radius').value);
@@ -383,8 +413,9 @@ $('startBtn').addEventListener('click', () => {
   if (n < 1) return toast('Tarvitaan vähintään 2 pelaajaa.');
   const pool = [...ids], seekers = [];
   while (seekers.length < n) seekers.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0]);
-  const endC = pickEnd(draft);
-  const s = { phase:'running', host:myId, zone:draft, endC,
+  const es = endSettings();
+  if (es.endMode==='custom' && !insideZone(es.endC, draft, draft, 1)) return toast('Siirrä punainen loppualueen merkki pelialueen sisälle.');
+  const s = { phase:'running', host:myId, zone:draft, ...es, endC: es.endMode==='custom' ? es.endC : pickEnd(draft),
     dur:durMin(), head:+$('head').value, mode:$('mode').value, ...revealSettings(), seekers, startAt:Date.now()+2000 };
   caught = false; send();
   setState(s); pub('state', s, true); buildEditor();
@@ -530,6 +561,8 @@ function drawZone(){
   zoneLayer = L.polygon(pts, { color:'#ffb703', weight:3, fill:false, interactive:false }).addTo(map);
   if (nxt && Date.now() >= nxt.start - WARN_MS)
     nextLayer = L.polygon(zonePts(z, nxt, nxt.k), { color:'#fff', weight:2, dashArray:'8 8', fill:false, interactive:false }).addTo(map);
+  else if (!running() && state && state.endMode==='custom' && state.endC)
+    nextLayer = L.polygon(zonePts(z, state.endC, Math.sqrt(finalArea(state))), { color:'#ff4d4d', weight:2, dashArray:'6 6', fill:false, interactive:false }).addTo(map);
 }
 
 function upsert(id, d){
