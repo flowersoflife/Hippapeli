@@ -30,6 +30,7 @@ label{display:block;font-weight:600;margin:18px 0 6px}
 #status{font-size:13px;opacity:.85}
 #map{flex:1;min-height:0}
 #panel{background:var(--bg);padding:8px 12px calc(10px + env(safe-area-inset-bottom))}
+#hint{display:none;background:#5a2a12;border-radius:10px;padding:8px 12px;margin:4px 0 8px;font-size:14px}
 #players{list-style:none;margin:0 0 8px;padding:0;max-height:30vh;overflow:auto}
 #players li{display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid #ffffff1f}
 .dot{width:14px;height:14px;border-radius:50%;flex:none}
@@ -67,6 +68,7 @@ label{display:block;font-weight:600;margin:18px 0 6px}
   </div>
   <div id="map"></div>
   <div id="panel">
+    <div id="hint"></div>
     <ul id="players"></ul>
     <div class="btns">
       <button id="share">Jaa linkki</button>
@@ -98,7 +100,7 @@ const hashCode = location.hash.replace('#','').toUpperCase().replace(/[^A-Z0-9]/
 if (hashCode) $('code').value = hashCode;
 
 let client = null, code = '', myName = '', myPos = null, watchId = null, sendTimer = null, wakeLock = null;
-let map = null, firstFix = true, gpsOk = false;
+let map = null, firstFix = true, gpsOk = false, lastFixAt = 0, wasPrecise = false, denied = false;
 const players = new Map(); // id -> {name, lat, lng, acc, t, marker, circle, color}
 
 function toast(msg){ const t=$('toast'); t.textContent=msg; t.style.display='block'; clearTimeout(toast.h); toast.h=setTimeout(()=>t.style.display='none',2200); }
@@ -132,20 +134,30 @@ function initMap(){
 
 function startGps(){
   setStatus('Haetaan sijaintia…');
-  watchId = navigator.geolocation.watchPosition(p => {
-    myPos = { lat:p.coords.latitude, lng:p.coords.longitude, acc:Math.round(p.coords.accuracy) };
+  const onPos = (p, precise) => {
+    const fix = { lat:p.coords.latitude, lng:p.coords.longitude, acc:Math.round(p.coords.accuracy) };
+    // Keep a precise GPS fix over a rough network estimate, unless the precise one has gone old.
+    if (!precise && myPos && myPos.acc < fix.acc && Date.now()-lastFixAt < 15000) return;
+    myPos = fix; lastFixAt = Date.now(); gpsOk = true;
     upsert(myId, { name:myName, ...myPos, t:Date.now() });
-    if (firstFix) { map.setView([myPos.lat,myPos.lng], 17); firstFix=false; }
-    gpsOk = true; setStatus(client && client.connected ? 'Yhteys ok' : 'Yhdistetään…');
+    if (firstFix || (!wasPrecise && fix.acc < 100)) { map.setView([fix.lat,fix.lng], 17); }
+    firstFix = false; if (fix.acc < 100) wasPrecise = true;
+    setStatus(client && client.connected ? 'Yhteys ok' : 'Yhdistetään…');
+    showHint(fix.acc > 300 ? 'Sijainti on vain karkea arvio (±'+fix.acc+' m). Tietokone arvioi sijainnin verkon perusteella; puhelimessa GPS tarkentuu ulkona.' : '');
     send();
-  }, e => {
-    if (e.code===3 && gpsOk) return; // a slow fix after a good one is not worth an alarm
-    gpsOk = false;
-    const m = e.code===1 ? 'Sijaintilupa evättiin. Salli sijainti selaimen asetuksista ja lataa sivu uudelleen.' : 'Sijaintia ei saatu ('+e.message+').';
-    setStatus(m); toast(m);
-  }, { enableHighAccuracy:true, maximumAge:2000, timeout:20000 });
+  };
+  const onErr = e => {
+    if (e.code===1) { gpsOk=false; denied=true; showHint('Sijaintilupa evättiin. Salli sijainti tälle sivulle (ja puhelimen asetuksista sijainti päälle) ja lataa sivu uudelleen. Jos avasit linkin toisen sovelluksen sisällä, avaa se Chromessa tai Safarissa.'); setStatus('Ei sijaintilupaa'); }
+  };
+  // A quick rough fix first (network/Wi-Fi), so the map has something while GPS warms up.
+  navigator.geolocation.getCurrentPosition(p => onPos(p,false), onErr, { enableHighAccuracy:false, maximumAge:60000, timeout:15000 });
+  // Then GPS: no timeout, the watch just keeps waiting for satellites.
+  watchId = navigator.geolocation.watchPosition(p => onPos(p,true), onErr, { enableHighAccuracy:true, maximumAge:3000 });
+  setTimeout(() => { if (!gpsOk) showHint('Sijaintia haetaan yhä. Tarkista, että puhelimen sijaintipalvelu on päällä. Jos avasit linkin toisen sovelluksen sisällä (esim. Claude tai WhatsApp), avaa se suoraan Chromessa tai Safarissa.'); }, 15000);
   sendTimer = setInterval(send, SEND_EVERY_MS);
 }
+
+function showHint(t){ const h=$('hint'); h.textContent=t; h.style.display = t ? 'block' : 'none'; }
 
 function topicFor(id){ return PREFIX+code+'/p/'+id; }
 
@@ -159,7 +171,7 @@ function connect(i){
   });
   let ok = false;
   client.on('connect', () => {
-    ok = true; setStatus(gpsOk ? 'Yhteys ok' : 'Haetaan sijaintia…');
+    ok = true; setStatus(gpsOk ? 'Yhteys ok' : denied ? 'Ei sijaintilupaa' : 'Haetaan sijaintia…');
     client.subscribe(PREFIX+code+'/p/+');
     send();
   });
