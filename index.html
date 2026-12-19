@@ -196,6 +196,9 @@ label{display:block;font-weight:600;margin:14px 0 6px}
         <div><label for="pingMode">Paljastuksessa näkyy</label><select id="pingMode"><option value="0">Sen hetken sijainti</option><option value="15">Live-sijainti 15 s</option><option value="30">Live-sijainti 30 s</option><option value="60">Live-sijainti 60 s</option></select></div>
       </div>
       <div class="row">
+        <div><label for="outLimit">Rajan ulkopuolella saa olla (s)</label><input id="outLimit" type="number" inputmode="numeric" min="0" max="600" step="1" value="30"><small>Ulkona pakenijan sijainti näkyy etsijöille heti. Ajan täyttyessä hän putoaa pelistä. 0 = ei putoa.</small></div>
+      </div>
+      <div class="row">
         <div><label for="endMode">Loppualue</label><select id="endMode"><option value="random">Arvotaan</option><option value="custom">Valitsen itse</option></select></div>
         <div id="endPctBox"><label for="endPct">Loppualueen koko (%)</label><input id="endPct" type="number" inputmode="numeric" min="1" max="100" step="1" value="5"></div>
       </div>
@@ -229,7 +232,7 @@ label{display:block;font-weight:600;margin:14px 0 6px}
 {
 const BROKERS = ['wss://broker.hivemq.com:8884/mqtt', 'wss://broker.emqx.io:8084/mqtt'];
 const PREFIX = 'hippapeli-test/v3/';
-const STALE_MS = 30000, SEND_EVERY_MS = 4000, TAG_RANGE_M = 25, OUT_GRACE_MS = 20000, CONFIRM_S = 10;
+const STALE_MS = 30000, SEND_EVERY_MS = 4000, TAG_RANGE_M = 25, CONFIRM_S = 10;
 // Shrink schedule: at fraction f of play time the zone slides (over 60 s) down to area fraction a.
 // Shrinking, Fortnite-style: the border holds still, then closes fairly fast. Every 10 % of the play time
 // it closes one step (a third of the gap is spent closing), 9 steps in all, reaching the final zone at 90 %.
@@ -461,7 +464,7 @@ function ensureDraft(){
 function publishLobby(rebuild){
   if (!isHost() || !draft) return;
   const s = { phase:'lobby', host:myId, zone:draft, ...endSettings(),
-    dur:durMin(), head:+$('head').value, mode:$('mode').value, ...revealSettings(), seekers:[], startAt:0 };
+    dur:durMin(), head:+$('head').value, mode:$('mode').value, ...revealSettings(), outLimit:outLimitVal(), seekers:[], startAt:0 };
   setState(s); pub('state', s, true);
   if (rebuild !== false) buildEditor();
 }
@@ -550,9 +553,11 @@ function buildEditor(){
 // Typed numbers are clamped to sensible limits; the reveal interval is typed in seconds and kept in minutes.
 const clampNum = (id, lo, hi, dflt) => { const v = Math.round(+$(id).value); return Number.isFinite(v) && $(id).value !== '' ? Math.min(hi, Math.max(lo, v)) : dflt; };
 const durMin = () => clampNum('dur', 1, 600, 30);
+const outLimitVal = () => clampNum('outLimit', 0, 600, 30);
 const revealSettings = () => { const sec = clampNum('pingEvery', 0, 3600, 180); return { pingEvery: sec ? Math.max(10, sec)/60 : 0, liveSec:+$('pingMode').value }; };
-['dur','head','mode','pingEvery','pingMode'].forEach(id => $(id).addEventListener('change', () => publishLobby(false)));
+['dur','head','mode','pingEvery','pingMode','outLimit'].forEach(id => $(id).addEventListener('change', () => publishLobby(false)));
 $('dur').addEventListener('change', () => { $('dur').value = durMin(); });
+$('outLimit').addEventListener('change', () => { $('outLimit').value = outLimitVal(); });
 $('pingEvery').addEventListener('change', () => { const sec = clampNum('pingEvery', 0, 3600, 180); $('pingEvery').value = sec ? Math.max(10, sec) : 0; });
 $('centerMe').addEventListener('click', () => {
   if (!myPos) return toast('Sijaintiasi ei ole vielä löytynyt.');
@@ -571,7 +576,7 @@ $('startBtn').addEventListener('click', () => {
   const es = endSettings();
   if (es.endMode==='custom' && !inPoly(es.endC, zonePts(draft))) return toast('Siirrä loppualue pelialueen sisälle.');
   const s = { phase:'running', host:myId, zone:draft, ...es, endC: es.endMode==='custom' ? es.endC : pickEnd(draft),
-    dur:durMin(), head:+$('head').value, mode:$('mode').value, ...revealSettings(), seekers, startAt:Date.now()+2000 };
+    dur:durMin(), head:+$('head').value, mode:$('mode').value, ...revealSettings(), outLimit:outLimitVal(), seekers, startAt:Date.now()+2000 };
   caught = false; send();
   setState(s); pub('state', s, true); buildEditor();
 });
@@ -645,7 +650,7 @@ function connect(i){
 
 function send(){
   if (!myPos) return;
-  const out = !!(outSince && Date.now()-outSince > OUT_GRACE_MS);
+  const out = !!outSince;   // outside the border: seekers see this runner right away
   pub('p/'+myId, { name:myName, ...myPos, t:Date.now(), caught, out }, true);
 }
 
@@ -683,6 +688,8 @@ function onEvent(e){
     const p = players.get(e.target), by = players.get(e.by);
     if (e.by===myId) toast('Otit kiinni: '+(p?p.name:'pakenija')+'!');
     else if (e.target!==myId) toast((by?by.name:'Etsijä')+' otti kiinni: '+(p?p.name:'pakenija'));
+  } else if (e.type==='outzone' && e.target!==myId) {
+    const p = players.get(e.target); toast((p?p.name:'Pakenija')+' putosi pelistä: oli liian kauan rajan ulkopuolella.');
   } else if (e.type==='deny' && e.by===myId) {
     const p = players.get(e.target), n = p ? p.name : 'Pakenija';
     toast(e.auto ? 'Kiinniotto hylättiin: '+n+' oli '+(e.d ? fmtDist(e.d) : 'liian kaukana')+' päässä hänen oman sijaintinsa mukaan.' : e.timeout ? n+' ei vahvistanut kiinniottoa.' : n+' kiisti kiinnioton.');
@@ -827,13 +834,17 @@ function tick(){
     if (nxt && now >= nxt.start - warn && now < nxt.start && lastWarnIdx !== nxt.idx) {
       lastWarnIdx = nxt.idx; toast('Raja alkaa sulkeutua '+Math.round((nxt.start-now)/1000)+' s päästä. Uusi raja näkyy katkoviivana.'); buzz([200,100,200]);
     }
-    // Outside the zone: 20 s grace, then a runner shows on the seekers' maps until back inside.
+    // Outside the border: a runner shows on the seekers' maps at once, and is out of the game after outLimit seconds.
     if (myPos && myRole!=='out' && now >= t0 && !insideZone(myPos, state.zone.type ? state.zone : { type:'circle', ...state.zone }, cur, cur.k)) {
-      if (!outSince) { outSince = now; buzz([500,200,500]); }
-      const left = OUT_GRACE_MS - (now-outSince);
-      showAlert(left > 0 ? 'Olet rajan ulkopuolella! Palaa alueelle '+Math.ceil(left/1000)+' s kuluessa.'
-        : myRole==='runner' ? 'Olet rajan ulkopuolella. Etsijät näkevät sijaintisi, kunnes palaat.' : 'Olet rajan ulkopuolella. Palaa alueelle.');
-      if (left <= 0 && left > -1100) send();
+      if (!outSince) { outSince = now; buzz([500,200,500]); send(); }
+      const limit = (state.outLimit ?? 30) * 1000, left = limit - (now-outSince);
+      if (myRole==='runner' && limit > 0 && left <= 0) {
+        caught = true; outSince = 0; send(); showAlert('');
+        pub('ev', { type:'outzone', target:myId, t:now });
+        toast('Putosit pelistä: olit liian kauan rajan ulkopuolella.'); buzz([600,200,600]);
+      } else showAlert(myRole==='runner'
+        ? 'Olet rajan ulkopuolella! Etsijät näkevät sijaintisi.' + (limit > 0 ? ' Palaa alueelle '+Math.ceil(left/1000)+' s kuluessa tai putoat pelistä.' : '')
+        : 'Olet rajan ulkopuolella. Palaa alueelle.');
     } else { if (outSince) { outSince = 0; send(); } showAlert(live && myRole==='runner' ? 'Etsijät näkevät sijaintisi livenä vielä '+Math.ceil(live/1000)+' s.' : ''); }
     drawZone();
     const rl = runnersLeft();
