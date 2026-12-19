@@ -527,7 +527,7 @@ function connect(i){
     if (!d) { remove(id); return; }
     if (typeof d.lat!=='number' || typeof d.lng!=='number') return;
     upsert(id, { name:String(d.name||'?').slice(0,16), lat:d.lat, lng:d.lng, acc:Number(d.acc)||0,
-      t:Math.min(Number(d.t)||Date.now(), Date.now()), caught:!!d.caught, out:!!d.out });
+      t:Math.min(Number(d.t)||Date.now(), Date.now()), rx:Date.now(), caught:!!d.caught, out:!!d.out });
   });
   client.on('reconnect', () => setStatus('Yhdistetään uudelleen…'));
   client.on('offline', () => setStatus('Ei yhteyttä'));
@@ -556,40 +556,53 @@ function setState(s){
 
 function onEvent(e){
   if (e.type==='tag' && e.target===myId && !caught && roleOf(myId)==='runner' && !pendingTag) {
-    pendingTag = { by:e.by, at:Date.now() };
-    const by = players.get(e.by);
-    $('tagText').textContent = (by ? by.name : 'Etsijä')+' sanoo ottaneensa sinut kiinni. Jos et vastaa, kiinniotto hyväksytään '+CONFIRM_S+' sekunnissa.';
+    const by = players.get(e.by), name = by ? by.name : 'Etsijä';
+    // The runner's own phone checks the distance too, with its own fresh GPS and the seeker's position sent with the tag.
+    const fresh = myPos && Date.now()-lastFixAt < 15000;
+    const d = fresh && typeof e.lat==='number' ? dist(myPos, e) : null;
+    const allow = d===null ? null : tagRange(myPos.acc, Number(e.acc)||0);
+    if (d !== null && d > allow) {
+      pub('ev', { type:'deny', by:e.by, target:myId, auto:true, d:Math.round(d), t:Date.now() });
+      toast(name+' yritti ottaa sinut kiinni, mutta oli '+fmtDist(d)+' päässä. Kiinniotto hylättiin.');
+      return;
+    }
+    pendingTag = { by:e.by, at:Date.now(), verified: d !== null };
+    $('tagText').textContent = name+' sanoo ottaneensa sinut kiinni'+(d!==null ? ' ('+fmtDist(d)+' päässä)' : '')+'. '
+      + (d!==null ? 'Jos et vastaa, kiinniotto hyväksytään '+CONFIRM_S+' sekunnissa.' : 'Sijaintisi ei ole juuri nyt tarkka, joten vastaa itse. Ilman vastausta kiinniotto hylätään.');
     $('tagModal').style.display='flex'; buzz([300,100,300]);
   } else if (e.type==='caught') {
     const p = players.get(e.target), by = players.get(e.by);
     if (e.by===myId) toast('Otit kiinni: '+(p?p.name:'pakenija')+'!');
     else if (e.target!==myId) toast((by?by.name:'Etsijä')+' otti kiinni: '+(p?p.name:'pakenija'));
   } else if (e.type==='deny' && e.by===myId) {
-    const p = players.get(e.target); toast((p?p.name:'Pakenija')+' kiisti kiinnioton.');
+    const p = players.get(e.target), n = p ? p.name : 'Pakenija';
+    toast(e.auto ? 'Kiinniotto hylättiin: '+n+' oli '+(e.d ? fmtDist(e.d) : 'liian kaukana')+' päässä hänen oman sijaintinsa mukaan.' : e.timeout ? n+' ei vahvistanut kiinniottoa.' : n+' kiisti kiinnioton.');
   }
 }
-function answerTag(yes){
+function answerTag(yes, timeout){
   if (!pendingTag) return;
   $('tagModal').style.display='none';
   if (yes) { caught = true; send(); pub('ev', { type:'caught', by:pendingTag.by, target:myId, t:Date.now() }); toast('Jäit kiinni.'); }
-  else pub('ev', { type:'deny', by:pendingTag.by, target:myId, t:Date.now() });
+  else pub('ev', { type:'deny', by:pendingTag.by, target:myId, timeout:!!timeout, t:Date.now() });
   pendingTag = null; tick();
 }
 $('tagYes').addEventListener('click', () => answerTag(true));
 $('tagNo').addEventListener('click', () => answerTag(false));
 
+// Both phones' GPS errors add up, so the allowed distance grows with them, but never past 60 m.
+const tagRange = (a, b) => Math.max(TAG_RANGE_M, Math.min(60, a + b));
 $('tagBtn').addEventListener('click', () => {
   if (!myPos) return toast('Sijaintisi puuttuu.');
+  if (Date.now()-lastFixAt > 10000) return toast('Sijaintisi ei ole päivittynyt hetkeen. Odota pari sekuntia ja yritä uudelleen.');
+  if (myPos.acc > 50) return toast('Sijaintisi on liian epätarkka (±'+myPos.acc+' m) kiinniottoon. Mene ulos tai odota hetki.');
   let best = null, bestD = Infinity;
   for (const [id,p] of players) {
-    if (id===myId || roleOf(id)!=='runner' || Date.now()-p.t > STALE_MS) continue;
+    if (id===myId || roleOf(id)!=='runner' || Date.now()-p.t > 15000 || Date.now()-(p.rx||0) > 15000) continue;
     const d = dist(myPos,p); if (d < bestD) { bestD = d; best = id; }
   }
-  if (!best) return toast('Pakenijoita ei ole enää jäljellä.');
-  // Both phones' GPS errors add up, so the range allows for them (25-60 m).
-  const range = Math.max(TAG_RANGE_M, Math.min(60, myPos.acc + players.get(best).acc));
-  if (bestD > range) return toast('Kukaan ei ole tarpeeksi lähellä (lähin '+fmtDist(bestD)+').');
-  pub('ev', { type:'tag', by:myId, target:best, t:Date.now() });
+  if (!best) return toast(runnersLeft() ? 'Yhdenkään pakenijan sijainti ei ole tuore. Odota hetki.' : 'Pakenijoita ei ole enää jäljellä.');
+  if (bestD > tagRange(myPos.acc, players.get(best).acc)) return toast('Kukaan ei ole tarpeeksi lähellä (lähin '+fmtDist(bestD)+').');
+  pub('ev', { type:'tag', by:myId, target:best, lat:myPos.lat, lng:myPos.lng, acc:myPos.acc, t:Date.now() });
   toast('Kiinniotto lähetetty. '+players.get(best).name+' vahvistaa.');
 });
 
@@ -677,7 +690,7 @@ function tick(){
   $('setup').style.display = isHost() && !running() ? 'block' : 'none';
   $('hud').style.display = running() ? 'flex' : 'none';
   $('tagBtn').style.display = running() && myRole==='seeker' && now >= times().t0 ? 'block' : 'none';
-  if (pendingTag && now - pendingTag.at > CONFIRM_S*1000) answerTag(true);
+  if (pendingTag && now - pendingTag.at > CONFIRM_S*1000) answerTag(pendingTag.verified, !pendingTag.verified); // only a distance-checked tag goes through unanswered
 
   if (running()) {
     const { t0, end } = times();
@@ -698,7 +711,7 @@ function tick(){
         if (!state.liveSec) pings = [...players.entries()].filter(([id]) => id!==myId && roleOf(id)==='runner').map(([,p]) => ({ name:p.name, lat:p.lat, lng:p.lng, at:now }));
         const how = state.liveSec ? 'livenä '+state.liveSec+' s ajan' : '';
         if (!first && myRole==='seeker') { toast(state.liveSec ? 'Pakenijat näkyvät nyt '+how+'!' : 'Pakenijoiden sijainnit paljastettu!'); buzz(200); }
-        if (!first && myRole==='runner') { toast(state.liveSec ? 'Etsijät näkevät sijaintisi '+how+'!' : 'Etsijät näkivät juuri sijaintisi!'); buzz([100,80,100]); }
+        if (!first && myRole==='runner') { toast(state.liveSec ? 'Paljastus: etsijät näkevät sijaintisi '+how+'.' : 'Paljastus: etsijät näkivät sijaintisi kartalla. Et jäänyt kiinni.'); buzz([100,80,100]); }
       }
     }
     if (nxt && now >= nxt.start - WARN_MS && now < nxt.start && lastWarnIdx !== nxt.a) {
