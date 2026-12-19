@@ -93,7 +93,7 @@ label{display:block;font-weight:600;margin:14px 0 6px}
   <div id="hud">
     <div>Peliä jäljellä<b id="tLeft">–</b></div>
     <div>Raja kutistuu<b id="tShrink">–</b></div>
-    <div>Paljastus<b id="tPing">–</b></div>
+    <div id="pingBox">Paljastus<b id="tPing">–</b></div>
   </div>
   <div id="mapwrap">
     <div id="map"></div>
@@ -117,6 +117,10 @@ label{display:block;font-weight:600;margin:14px 0 6px}
       <div class="row">
         <div><label for="seekers">Etsijöitä</label><select id="seekers"><option>1</option><option>2</option><option>3</option></select></div>
         <div><label for="mode">Kiinni jäänyt</label><select id="mode"><option value="classic">Putoaa pelistä</option><option value="infect">Muuttuu etsijäksi</option></select></div>
+      </div>
+      <div class="row">
+        <div><label for="pingEvery">Pakenijat paljastetaan</label><select id="pingEvery"><option value="1">1 min välein</option><option value="2">2 min välein</option><option value="3" selected>3 min välein</option><option value="5">5 min välein</option><option value="10">10 min välein</option><option value="0">Ei koskaan</option></select></div>
+        <div><label for="pingMode">Paljastuksessa näkyy</label><select id="pingMode"><option value="0">Sen hetken sijainti</option><option value="15">Live-sijainti 15 s</option><option value="30">Live-sijainti 30 s</option><option value="60">Live-sijainti 60 s</option></select></div>
       </div>
       <div class="btns" style="margin:12px 0"><button id="centerMe" class="ghost">Alue minun kohdalleni</button><button id="startBtn">Aloita peli</button></div>
     </div>
@@ -242,7 +246,13 @@ function zoneAt(now){ // current zone and the next target, the same on every pho
   return { cur: { ...centre(area), k: Math.sqrt(area) },
            nxt: next ? { ...centre(next.a), k: Math.sqrt(next.a), start: next.start, a: next.a } : null };
 }
-const pingInterval = () => (state.dur <= 15 ? 2 : 3) * 60000;
+// Reveals: every pingEvery minutes seekers see the runners, either as a snapshot or live for liveSec seconds.
+const pingInterval = () => (state.pingEvery ?? 3) * 60000;
+function liveReveal(now){
+  if (!running() || !state.liveSec || !state.pingEvery) return 0;
+  const { t0 } = times(), pi = pingInterval(); if (now < t0 + pi) return 0;
+  const since = (now - t0) % pi; return since < state.liveSec*1000 ? state.liveSec*1000 - since : 0;
+}
 function runnersLeft(){
   let n = roleOf(myId)==='runner' ? 1 : 0;
   for (const [id,p] of players) if (id!==myId && Date.now()-p.t < 120000 && roleOf(id)==='runner') n++;
@@ -290,7 +300,7 @@ function ensureDraft(){
 function publishLobby(rebuild){
   if (!isHost() || !draft) return;
   const s = { phase:'lobby', host:myId, zone:draft, endC:{ lat:draft.lat, lng:draft.lng },
-    dur:+$('dur').value, head:+$('head').value, mode:$('mode').value, seekers:[], startAt:0 };
+    dur:+$('dur').value, head:+$('head').value, mode:$('mode').value, ...revealSettings(), seekers:[], startAt:0 };
   setState(s); pub('state', s, true);
   if (rebuild !== false) buildEditor();
 }
@@ -351,7 +361,8 @@ function buildEditor(){
     m.on('click', () => { const pts = [...draft.pts]; pts.splice(i+1, 0, midOf(i)); draft = polyMeta(pts); selPt = i+1; publishLobby(true); });
   });
 }
-['dur','head','mode'].forEach(id => $(id).addEventListener('change', publishLobby));
+const revealSettings = () => ({ pingEvery:+$('pingEvery').value, liveSec:+$('pingMode').value });
+['dur','head','mode','pingEvery','pingMode'].forEach(id => $(id).addEventListener('change', () => publishLobby(false)));
 $('centerMe').addEventListener('click', () => {
   if (!myPos) return toast('Sijaintiasi ei ole vielä löytynyt.');
   draft = draft && draft.type==='poly'
@@ -369,7 +380,7 @@ $('startBtn').addEventListener('click', () => {
   while (seekers.length < n) seekers.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0]);
   const endC = pickEnd(draft);
   const s = { phase:'running', host:myId, zone:draft, endC,
-    dur:+$('dur').value, head:+$('head').value, mode:$('mode').value, seekers, startAt:Date.now()+2000 };
+    dur:+$('dur').value, head:+$('head').value, mode:$('mode').value, ...revealSettings(), seekers, startAt:Date.now()+2000 };
   caught = false; send();
   setState(s); pub('state', s, true); buildEditor();
 });
@@ -542,7 +553,7 @@ function canSee(id){
   const me = roleOf(myId), them = roleOf(id), p = players.get(id);
   if (me==='lobby' || me==='out' || (state && state.phase==='ended')) return true;
   if (them==='out') return false;
-  if (me==='seeker') return them==='seeker' || (them==='runner' && !!p && p.out);
+  if (me==='seeker') return them==='seeker' || (them==='runner' && !!p && (p.out || liveReveal(Date.now()) > 0));
   return them==='runner';
 }
 function applyVisibility(id){
@@ -592,14 +603,19 @@ function tick(){
     const { cur, nxt } = zoneAt(now);
     $('tShrink').textContent = nxt ? (now < nxt.start ? mmss(nxt.start-now) : 'nyt') : 'loppu';
     // Reveals: at fixed times seekers see where every runner is.
-    const pi = pingInterval(), idx = now >= t0 ? Math.floor((now-t0)/pi) : -1;
-    $('tPing').textContent = now < t0 ? '–' : mmss(t0+(idx+1)*pi-now);
-    if (idx > 0 && idx !== lastPingIdx) {
-      const first = lastPingIdx === -1 && now - (t0+idx*pi) > 5000; // joined late: no fanfare
-      lastPingIdx = idx;
-      pings = [...players.entries()].filter(([id]) => id!==myId && roleOf(id)==='runner').map(([,p]) => ({ name:p.name, lat:p.lat, lng:p.lng, at:now }));
-      if (!first && myRole==='seeker') { toast('Pakenijoiden sijainnit paljastettu!'); buzz(200); }
-      if (!first && myRole==='runner') { toast('Etsijät näkivät juuri sijaintisi!'); buzz([100,80,100]); }
+    $('pingBox').style.display = state.pingEvery ? '' : 'none';
+    const live = liveReveal(now);
+    if (state.pingEvery) {
+      const pi = pingInterval(), idx = now >= t0 ? Math.floor((now-t0)/pi) : -1;
+      $('tPing').textContent = now < t0 ? '–' : live ? 'LIVE '+mmss(live) : mmss(t0+(idx+1)*pi-now);
+      if (idx > 0 && idx !== lastPingIdx) {
+        const first = lastPingIdx === -1 && now - (t0+idx*pi) > 5000; // joined late: no fanfare
+        lastPingIdx = idx;
+        if (!state.liveSec) pings = [...players.entries()].filter(([id]) => id!==myId && roleOf(id)==='runner').map(([,p]) => ({ name:p.name, lat:p.lat, lng:p.lng, at:now }));
+        const how = state.liveSec ? 'livenä '+state.liveSec+' s ajan' : '';
+        if (!first && myRole==='seeker') { toast(state.liveSec ? 'Pakenijat näkyvät nyt '+how+'!' : 'Pakenijoiden sijainnit paljastettu!'); buzz(200); }
+        if (!first && myRole==='runner') { toast(state.liveSec ? 'Etsijät näkevät sijaintisi '+how+'!' : 'Etsijät näkivät juuri sijaintisi!'); buzz([100,80,100]); }
+      }
     }
     if (nxt && now >= nxt.start - WARN_MS && now < nxt.start && lastWarnIdx !== nxt.a) {
       lastWarnIdx = nxt.a; toast('Raja kutistuu minuutin päästä. Uusi raja näkyy katkoviivana.'); buzz([200,100,200]);
@@ -611,7 +627,7 @@ function tick(){
       showAlert(left > 0 ? 'Olet rajan ulkopuolella! Palaa alueelle '+Math.ceil(left/1000)+' s kuluessa.'
         : myRole==='runner' ? 'Olet rajan ulkopuolella. Etsijät näkevät sijaintisi, kunnes palaat.' : 'Olet rajan ulkopuolella. Palaa alueelle.');
       if (left <= 0 && left > -1100) send();
-    } else { if (outSince) { outSince = 0; send(); } showAlert(''); }
+    } else { if (outSince) { outSince = 0; send(); } showAlert(live && myRole==='runner' ? 'Etsijät näkevät sijaintisi livenä vielä '+Math.ceil(live/1000)+' s.' : ''); }
     drawZone();
     const rl = runnersLeft();
     if ((now >= end || (now >= t0 && rl === 0)) && endShownFor !== state.startAt) {
