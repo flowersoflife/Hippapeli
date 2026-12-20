@@ -169,6 +169,22 @@ span.rolebtn{display:inline-flex;align-items:center}
 .modal>div{background:var(--bg);border:2px solid #ffffff33;border-radius:16px;padding:20px;max-width:380px;width:100%;text-align:center}
 .modal h2{margin:0 0 8px;font-size:26px;line-height:1.1}
 .modal .btns{margin-top:16px}
+#drawer,#chatBox{display:none;background:#0b2a1f;border:1px solid #3fffa033;border-radius:18px;padding:10px;margin-bottom:8px}
+#statsList{list-style:none;margin:0;padding:0}
+#statsList li{display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid #3fffa01a}
+#statsList .sv{font-variant-numeric:tabular-nums;font-weight:800;color:#e9fff4;text-align:right}
+#chatLog{max-height:22vh;overflow:auto;display:flex;flex-direction:column;gap:6px;margin-bottom:8px}
+#chatLog .cm{background:#06150f;border-radius:12px;padding:6px 10px;font-size:14px;align-self:flex-start;max-width:90%}
+#chatLog .cm.mine{align-self:flex-end;background:#0f3d2e}
+#chatLog .cm small{display:block;color:#7fd8ad;font-size:11px;font-weight:700;margin-bottom:2px}
+#chatLog .empty{opacity:.7;font-size:13px}
+.chatRow{display:flex;gap:6px;align-items:center}
+.chatRow select{flex:none;max-width:38%;min-height:44px;border-radius:12px;background:#06150f;color:#e9fff4;border:1px solid #3fffa055;padding:0 6px;font-size:14px}
+.chatRow input{flex:1;min-width:0;min-height:44px;border-radius:12px;background:#06150f;color:#e9fff4;border:1px solid #3fffa055;padding:0 10px;font-size:16px}
+.chatRow button{flex:none;width:46px;height:44px;min-height:44px;padding:0;border-radius:12px;background:#3fffa0;color:#04140d;border:0;display:grid;place-items:center}
+.lt-dock button{position:relative}
+.lt-dock button.on{background:#3fffa0;color:#04140d}
+.badgeN{position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;border-radius:10px;background:#ff4d4d;color:#fff;font-size:12px;font-weight:800;display:none;place-items:center;padding:0 5px}
 #toast{position:fixed;left:50%;top:22%;transform:translateX(-50%);background:#1b1b1b;color:#fff;padding:10px 16px;border-radius:12px;display:none;z-index:2500;max-width:90vw;text-align:center}
 </style>
 </head>
@@ -256,6 +272,9 @@ span.rolebtn{display:inline-flex;align-items:center}
         <div class="lt-ch"><span data-i="fence" data-s="18"></span>Raja</div>
         <div class="lt-line"><label class="lt-l" for="outLimit"><span data-i="clock" data-s="18"></span>Saa olla</label><div class="lt-step" data-step="10"><input id="outLimit" type="number" inputmode="numeric" min="0" max="600" step="1" value="30"><span class="lt-unit">s</span></div></div>
         <small>Ulkona pakenijan sijainti näkyy etsijöille heti. Ajan täyttyessä hän putoaa pelistä. 0 = ei putoa.</small>
+        <div class="lt-line"><label class="lt-l" for="shrinkMode"><span data-i="size" data-s="18"></span>Supistus</label><select id="shrinkMode"><option value="steps" data-ic="steps">Vaiheittain</option><option value="smooth" data-ic="smooth">Tasainen</option></select></div>
+        <div class="lt-line" id="shrinkStepsBox"><label class="lt-l" for="shrinkSteps"><span data-i="repeat" data-s="18"></span>Vaiheita</label><div class="lt-step" data-step="1"><input id="shrinkSteps" type="number" inputmode="numeric" min="1" max="30" step="1" value="9"><span class="lt-unit">krt</span></div></div>
+        <small id="shrinkHelp">Raja pysyy paikallaan ja sulkeutuu näin monessa vaiheessa tasaisin välein. Loppualue saavutetaan, kun 90 % pelistä on kulunut.</small>
       </div>
 
       <div class="lt-card">
@@ -290,10 +309,27 @@ span.rolebtn{display:inline-flex;align-items:center}
         <small>Jokainen pakenija voi pelin aikana näin monta kertaa painaa nappia ja nähdä etsijöiden sijainnin näin monta sekuntia. Kun aika loppuu, etsijöiden viimeisin sijainti jää kartalle Jälki-ajaksi, mutta ei enää päivity. 0 kertaa = ei käytössä.</small>
       </div>
 
+      <div class="lt-card">
+        <div class="lt-ch"><span data-i="chart" data-s="18"></span>Tilastot ja chat</div>
+        <div class="lt-line"><label class="lt-l" for="statsFor"><span data-i="chart" data-s="18"></span>Tilastot</label><select id="statsFor"><option value="all">Kaikki</option><option value="seek">Etsijät</option><option value="run">Pakenijat</option><option value="none">Ei</option></select></div>
+        <small>Kuka näkee pelin aikana muiden liikkuman matkan ja kiinniotot. Omat tilastot näkyvät aina, ja pelin jälkeen kaikki näkevät kaikkien tilastot.</small>
+        <div class="lt-line"><label class="lt-l" for="chatOn"><span data-i="chat" data-s="18"></span>Chat</label><select id="chatOn"><option value="on" data-ic="check">Päällä</option><option value="off" data-ic="out">Pois</option></select></div>
+      </div>
+
       <div class="lt-foot"><button id="centerMe" aria-label="Alue minun kohdalleni" title="Alue minun kohdalleni"><span data-i="locate" data-s="28"></span></button><button id="startBtn"><span data-i="play" data-s="24"></span>ALOITA</button></div>
     </div>
+    <div id="drawer">
+      <div class="lt-tabs" id="drawTabs"><button type="button" data-d="players" aria-label="Pelaajat" title="Pelaajat"></button><button type="button" data-d="stats" aria-label="Tilastot" title="Tilastot"></button></div>
+      <ul id="statsList"></ul>
+    </div>
     <ul id="players"></ul>
+    <div id="chatBox">
+      <div id="chatLog"></div>
+      <div class="chatRow"><select id="chatTo" aria-label="Vastaanottaja"></select><input id="chatIn" maxlength="200" placeholder="Viesti…" enterkeyhint="send" autocomplete="off"><button id="chatSend" type="button" aria-label="Lähetä"><span data-i="send" data-s="22"></span></button></div>
+    </div>
     <div class="lt-dock">
+      <button id="menuBtn" aria-label="Valikko: pelaajat ja tilastot" title="Pelaajat ja tilastot"><span data-i="menu" data-s="26"></span></button>
+      <button id="chatBtn" aria-label="Chat" title="Chat"><span data-i="chat" data-s="24"></span><span class="badgeN" id="chatN"></span></button>
       <button id="center" aria-label="Keskitä" title="Keskitä"><span data-i="locate" data-s="26"></span></button>
       <button id="share" aria-label="Jaa linkki" title="Jaa linkki"><span data-i="share" data-s="26" data-w="2.4"></span></button>
       <button id="leave" aria-label="Poistu" title="Poistu"><span data-i="logout" data-s="24"></span></button>
@@ -323,8 +359,9 @@ const STALE_MS = 30000, SEND_EVERY_MS = 4000, TAG_RANGE_M = 25, CONFIRM_S = 10;
 // Shrink schedule: at fraction f of play time the zone slides (over 60 s) down to area fraction a.
 // Shrinking, Fortnite-style: the border holds still, then closes fairly fast. Every 10 % of the play time
 // it closes one step (a third of the gap is spent closing), 9 steps in all, reaching the final zone at 90 %.
-const STEPS = 9;
-function shrinkPlan(){ const gap = times().play/10, slide = Math.max(10000, gap/3); return { gap, slide, warn: Math.min(30000, gap-slide) }; }
+// Border closing: in steps (holds still, then closes; shrinkSteps times, final zone at 90 % of the game) or smoothly all the way.
+const stepCount = () => Math.min(30, Math.max(1, (state && state.shrinkSteps) || 9));
+function shrinkPlan(){ const gap = times().play*0.9/stepCount(), slide = Math.min(gap*0.8, Math.max(10000, gap/3)); return { gap, slide, warn: Math.min(30000, gap-slide) }; }
 const COLORS = ['#3fa7ff','#7bd389','#c58cff','#4dd0e1','#aed581','#ffd166','#90caf9','#b39ddb'];
 const $ = id => document.getElementById(id);
 const store = { get(k){ try { return localStorage.getItem(k) } catch { return null } }, set(k,v){ try { localStorage.setItem(k,v) } catch {} } };
@@ -376,6 +413,12 @@ const ICONS = {
   share:'<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/>',
   logout:'<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/>',
   minus:'<path d="M5 12h14"/>',
+  menu:'<path d="M4 6h16M4 12h16M4 18h16"/>',
+  chart:'<path d="M4 20V11M10 20V5M16 20v-6M2 20h20"/>',
+  chat:'<path d="M21 12a8.5 8.5 0 0 1-12.4 7.5L3 21l1.5-5.2A8.5 8.5 0 1 1 21 12z"/>',
+  send:'<path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/>',
+  steps:'<path d="M3 20h5v-5h5v-5h5V5h3"/>',
+  smooth:'<path d="M3 20C11 20 13 4 21 4"/>',
 };
 const icon = (n,sz=24,w=2) => `<svg viewBox="0 0 24 24" width="${sz}" height="${sz}" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n]}</svg>`;
 document.querySelectorAll('[data-i]').forEach(e => e.insertAdjacentHTML('afterbegin', icon(e.dataset.i, +e.dataset.s||24, +e.dataset.w||2)));
@@ -445,6 +488,11 @@ let state = null;                 // shared game state, published (retained) by 
 let draft = null;                 // host's zone while setting up
 let pings = [];                   // seeker view: runner positions captured at the last reveal
 let pendingTag = null, endShownFor = -1;
+let myDist = 0, distAnchor = null;   // metres moved this game (own GPS, jitter filtered)
+const distKey = () => 'hp_dist_'+code+'_'+(state ? state.startAt : 0);
+const catches = new Map();        // seeker id -> catches seen this game
+const lastSeen = new Map();       // seeker view: id -> {name, lat, lng, at} where a runner was last visible
+let chatMsgs = [], chatUnread = 0, chatSeen = new Set(), drawerOpen = false, drawerTab = 'players', chatOpen = false;
 let radarUsed = 0, radarUntil = 0, radarTrail = [];   // radarTrail: seekers' last positions frozen when the radar ends
    // runner's seeker-radar power-up, per game
 const radarKey = () => 'hp_radar_'+code+'_'+(state ? state.startAt : 0);
@@ -539,11 +587,17 @@ function times(){ const t0 = state.startAt + state.head*60000; return { t0, end:
 function zoneAt(now){ // current zone and the next target, the same on every phone
   const z = state.zone, { t0 } = times(), { gap, slide } = shrinkPlan(), minA = finalArea(state);
   let p = 0, next = null;                       // p = progress from start (0) to the final zone (1)
-  for (let i = 1; i <= STEPS; i++) {
-    const s = t0 + i*gap, from = (i-1)/STEPS, to = i/STEPS;
-    if (now >= s + slide) { p = to; continue; }
-    if (now >= s) p = from + (to-from)*((now-s)/slide);
-    next = { p: to, start: s, idx: i }; break;
+  if (state.shrinkMode==='smooth') {
+    const span = times().play*0.9; p = Math.min(1, Math.max(0, (now-t0)/span));
+    if (p < 1) next = { p: 1, start: t0, idx: 1 };
+  } else {
+    const N = stepCount();
+    for (let i = 1; i <= N; i++) {
+      const s = t0 + i*gap - slide, from = (i-1)/N, to = i/N;   // step i finishes at t0 + i*gap
+      if (now >= s + slide) { p = to; continue; }
+      if (now >= s) p = from + (to-from)*((now-s)/slide);
+      next = { p: to, start: s, idx: i }; break;
+    }
   }
   const centre = q => ({ lat:z.lat+(state.endC.lat-z.lat)*q, lng:z.lng+(state.endC.lng-z.lng)*q });
   const custom = state.endMode==='custom' && state.endZone;
@@ -610,6 +664,7 @@ function restoreSetup(st){
   set('dur', st.dur); if (st.head !== undefined) set('head', Math.round(st.head*60)); set('mode', st.mode);
   if (st.pingEvery !== undefined) set('pingEvery', Math.round(st.pingEvery*60));
   set('pingMode', st.liveSec); set('outLimit', st.outLimit); set('radarUses', st.radarUses); set('radarSec', st.radarSec); if (st.radarTrail!=null) set('radarTrail', st.radarTrail);
+  set('shrinkMode', st.shrinkMode); set('shrinkSteps', st.shrinkSteps); set('statsFor', st.statsFor); set('chatOn', st.chat); syncShrinkUi();
   set('endMode', st.endMode); set('roleMode', st.roleMode);
   if (Array.isArray(st.pick)) pick = st.pick.slice();
   if ($('seekersBox')) syncRoleUi();
@@ -633,7 +688,7 @@ function ensureDraft(){
 function publishLobby(rebuild){
   if (!isHost() || !draft) return;
   const s = { phase:'lobby', host:myId, zone:draft, ...endSettings(),
-    dur:durMin(), head:headMin(), mode:$('mode').value, ...revealSettings(), outLimit:outLimitVal(), ...roleSettings(), ...radarSettings(), seekers:[], startAt:0 };
+    dur:durMin(), head:headMin(), mode:$('mode').value, ...revealSettings(), outLimit:outLimitVal(), ...roleSettings(), ...radarSettings(), ...extraSettings(), seekers:[], startAt:0 };
   setState(s); pub('state', s, true);
   if (rebuild !== false) buildEditor();
 }
@@ -724,6 +779,9 @@ const clampNum = (id, lo, hi, dflt) => { const v = Math.round(+$(id).value); ret
 const durMin = () => clampNum('dur', 1, 600, 30);
 const headMin = () => clampNum('head', 0, 900, 120)/60;   // typed in seconds, kept in minutes
 const outLimitVal = () => clampNum('outLimit', 0, 600, 30);
+const extraSettings = () => ({ shrinkMode: $('shrinkMode').value, shrinkSteps: clampNum('shrinkSteps', 1, 30, 9), statsFor: $('statsFor').value, chat: $('chatOn').value });
+const syncShrinkUi = () => { const st = $('shrinkMode').value!=='smooth'; $('shrinkStepsBox').style.display = st ? '' : 'none';
+  $('shrinkHelp').textContent = st ? 'Raja pysyy paikallaan ja sulkeutuu näin monessa vaiheessa tasaisin välein. Loppualue saavutetaan, kun 90 % pelistä on kulunut.' : 'Raja pienenee koko ajan tasaisesti ja on loppualueen kokoinen, kun 90 % pelistä on kulunut.'; };
 const radarSettings = () => ({ radarUses: clampNum('radarUses', 0, 20, 2), radarSec: clampNum('radarSec', 1, 600, 20), radarTrail: clampNum('radarTrail', 0, 600, 60) });
 // Roles: drawn at random, or picked by the host in the lobby (pick = ids of chosen seekers).
 let pick = [];
@@ -753,8 +811,10 @@ function renderPick(){
 $('players').addEventListener('pointerdown', e => { const b = e.target.closest('.rolebtn[data-id]'); if (b && isHost() && !running()) { e.preventDefault(); togglePick(b.dataset.id); } });
 function togglePick(id){ pick = pick.includes(id) ? pick.filter(x => x!==id) : [...pick, id]; publishLobby(false); render(); renderPick(); }
 const revealSettings = () => { const sec = clampNum('pingEvery', 0, 3600, 180); return { pingEvery: sec ? Math.max(10, sec)/60 : 0, liveSec:clampNum('pingMode', 0, 600, 0) }; };
-['dur','head','mode','pingEvery','pingMode','outLimit','seekers','radarUses','radarSec','radarTrail'].forEach(id => $(id).addEventListener('change', () => publishLobby(false)));
+['dur','head','mode','pingEvery','pingMode','outLimit','seekers','radarUses','radarSec','radarTrail','shrinkMode','shrinkSteps','statsFor','chatOn'].forEach(id => $(id).addEventListener('change', () => publishLobby(false)));
 $('dur').addEventListener('change', () => { $('dur').value = durMin(); });
+$('shrinkMode').addEventListener('change', syncShrinkUi);
+$('shrinkSteps').addEventListener('change', () => { $('shrinkSteps').value = clampNum('shrinkSteps', 1, 30, 9); });
 $('outLimit').addEventListener('change', () => { $('outLimit').value = outLimitVal(); });
 $('head').addEventListener('change', () => { $('head').value = clampNum('head', 0, 900, 120); });
 $('pingMode').addEventListener('change', () => { $('pingMode').value = clampNum('pingMode', 0, 600, 0); });
@@ -783,7 +843,7 @@ $('startBtn').addEventListener('click', () => {
   const es = endSettings();
   if (es.endMode==='custom' && !inPoly(es.endC, zonePts(draft))) return toast('Siirrä loppualue pelialueen sisälle.');
   const s = { phase:'running', host:myId, zone:draft, ...es, endC: es.endMode==='custom' ? es.endC : pickEnd(draft),
-    dur:durMin(), head:headMin(), mode:$('mode').value, ...revealSettings(), outLimit:outLimitVal(), ...roleSettings(), ...radarSettings(), seekers, startAt:Date.now()+2000 };
+    dur:durMin(), head:headMin(), mode:$('mode').value, ...revealSettings(), outLimit:outLimitVal(), ...roleSettings(), ...radarSettings(), ...extraSettings(), seekers, startAt:Date.now()+2000 };
   caught = false; send();
   setState(s); pub('state', s, true); buildEditor();
 });
@@ -798,6 +858,7 @@ function startGps(){
     const fix = { lat:p.coords.latitude, lng:p.coords.longitude, acc:Math.round(p.coords.accuracy) };
     if (!precise && myPos && myPos.acc < fix.acc && Date.now()-lastFixAt < 15000) return;
     myPos = fix; lastFixAt = Date.now(); gpsOk = true;
+    trackDist(fix);
     upsert(myId, { name:myName, ...myPos, t:Date.now(), caught, out:false });
     if (firstFix || (!wasPrecise && fix.acc < 100)) map.setView([fix.lat,fix.lng], 16);
     firstFix = false; if (fix.acc < 100) wasPrecise = true;
@@ -814,6 +875,12 @@ function startGps(){
   watchId = navigator.geolocation.watchPosition(p => onPos(p,true), onErr, { enableHighAccuracy:true, maximumAge:3000 });
   setTimeout(() => { if (!gpsOk) showHint('Sijaintia haetaan yhä. Tarkista, että puhelimen sijaintipalvelu on päällä. Jos avasit linkin toisen sovelluksen sisällä (esim. Claude tai WhatsApp), avaa se suoraan Chromessa tai Safarissa.'); }, 15000);
   sendTimer = setInterval(send, SEND_EVERY_MS);
+}
+function trackDist(fix){
+  if (!state || !running() || Date.now() < times().t0 || roleOf(myId)==='out' || fix.acc > 35) return;
+  if (!distAnchor) { distAnchor = fix; return; }
+  const d = dist(distAnchor, fix);
+  if (d >= Math.max(8, fix.acc*0.6)) { myDist += d; distAnchor = fix; store.set(distKey(), String(Math.round(myDist))); }
 }
 function showHint(t){ const h=$('hint'); h.textContent=t; h.style.display = t ? 'block' : 'none'; }
 function showAlert(t){ const h=$('alert'); if (h.textContent!==t) h.textContent=t; h.style.display = t ? 'block' : 'none'; }
@@ -848,7 +915,7 @@ function connect(i){
     if (!d) { remove(id); return; }
     if (typeof d.lat!=='number' || typeof d.lng!=='number') return;
     upsert(id, { name:String(d.name||'?').slice(0,16), lat:d.lat, lng:d.lng, acc:Number(d.acc)||0,
-      t:Math.min(Number(d.t)||Date.now(), Date.now()), rx:Date.now(), caught:!!d.caught, out:!!d.out });
+      t:Math.min(Number(d.t)||Date.now(), Date.now()), rx:Date.now(), caught:!!d.caught, out:!!d.out, m:Math.max(0, Number(d.m)||0) });
   });
   client.on('reconnect', () => setStatus('Yhdistetään uudelleen…'));
   client.on('offline', () => setStatus('Ei yhteyttä'));
@@ -858,7 +925,7 @@ function connect(i){
 function send(){
   if (!myPos) return;
   const out = !!outSince;   // outside the border: seekers see this runner right away
-  pub('p/'+myId, { name:myName, ...myPos, t:Date.now(), caught, out }, true);
+  pub('p/'+myId, { name:myName, ...myPos, t:Date.now(), caught, out, m:Math.round(myDist) }, true);
 }
 
 function onState(s){
@@ -874,6 +941,7 @@ function setState(s){
   if (s.phase==='lobby' && isHost() && !draft) { draft = s.zone.type ? s.zone : { type:'circle', ...s.zone }; shapeOf.start = draft.type==='circle' ? 'circle' : shapeOf.start==='square' ? 'square' : 'poly'; }
   if (!prev || prev.phase!==s.phase || prev.startAt!==s.startAt) {
     pings = []; radarTrail = []; lastPingIdx = -1; lastWarnIdx = -1; buildEditor();
+    lastSeen.clear(); catches.clear(); distAnchor = null; myDist = s.phase==='running' ? (+store.get(distKey()) || 0) : (s.phase==='ended' ? myDist : 0);
     try { const r = JSON.parse(store.get(radarKey()) || '{}'); radarUsed = r.used|0; radarUntil = +r.until || 0; } catch { radarUsed = 0; radarUntil = 0; }
   }
   drawZone(); tick();
@@ -895,8 +963,11 @@ function onEvent(e){
     $('tagText').textContent = name+' sanoo ottaneensa sinut kiinni'+(d!==null ? ' ('+fmtDist(d)+' päässä)' : '')+'. '
       + (d!==null ? 'Jos et vastaa, kiinniotto hyväksytään '+CONFIRM_S+' sekunnissa.' : 'Sijaintisi ei ole juuri nyt tarkka, joten vastaa itse. Ilman vastausta kiinniotto hylätään.');
     $('tagModal').style.display='flex'; buzz([300,100,300]);
+  } else if (e.type==='chat') {
+    onChat(e);
   } else if (e.type==='caught') {
     const p = players.get(e.target), by = players.get(e.by);
+    if (running()) catches.set(e.by, (catches.get(e.by)||0) + 1);
     if (e.by===myId) toast('Otit kiinni: '+(p?p.name:'pakenija')+'!');
     else if (e.target!==myId) toast((by?by.name:'Etsijä')+' otti kiinni: '+(p?p.name:'pakenija'));
   } else if (e.type==='radar' && e.by!==myId && roleOf(myId)==='seeker') {
@@ -1002,9 +1073,11 @@ function applyVisibility(id){
 function drawPings(){
   if (pingLayer) { map.removeLayer(pingLayer); pingLayer = null; }
   if (!running()) return;
-  const runnerView = roleOf(myId)==='runner' && radarTrail.length && radarUntil <= Date.now();
-  if (!runnerView && (!pings.length || roleOf(myId)!=='seeker')) return;
-  pingLayer = L.layerGroup((runnerView ? radarTrail : pings).map(q => L.circleMarker([q.lat,q.lng], { radius:8, color:'#ff4d4d', weight:2, dashArray:'3 3', fillColor:'#fff', fillOpacity:.6 })
+  const me = roleOf(myId), runnerView = me==='runner' && radarTrail.length && radarUntil <= Date.now();
+  if (me==='seeker') for (const [id,p] of players) if (id!==myId && roleOf(id)==='runner' && canSee(id)) lastSeen.set(id, { name:p.name, lat:p.lat, lng:p.lng, at:p.t });
+  const marks = runnerView ? radarTrail : me==='seeker' ? [...lastSeen.entries()].filter(([id]) => roleOf(id)==='runner' && !canSee(id)).map(([,q]) => q) : [];
+  if (!marks.length) return;
+  pingLayer = L.layerGroup(marks.map(q => L.circleMarker([q.lat,q.lng], { radius:8, color:'#ff4d4d', weight:2, dashArray:'3 3', fillColor:'#fff', fillOpacity:.6 })
     .bindTooltip(esc(q.name)+' · '+mmss(Date.now()-q.at)+' sitten', { permanent:true, direction:'top', offset:[0,-8], className:'lbl' }))).addTo(map);
 }
 
@@ -1058,7 +1131,7 @@ function tick(){
       if (idx > 0 && idx !== lastPingIdx) {
         const first = lastPingIdx === -1 && now - (t0+idx*pi) > 5000; // joined late: no fanfare
         lastPingIdx = idx;
-        if (!state.liveSec) pings = [...players.entries()].filter(([id]) => id!==myId && roleOf(id)==='runner').map(([,p]) => ({ name:p.name, lat:p.lat, lng:p.lng, at:now }));
+        if (!state.liveSec) for (const [id,p] of players) if (id!==myId && roleOf(id)==='runner') lastSeen.set(id, { name:p.name, lat:p.lat, lng:p.lng, at:now });
         const how = state.liveSec ? 'livenä '+state.liveSec+' s ajan' : '';
         if (!first && myRole==='seeker') { toast(state.liveSec ? 'Pakenijat näkyvät nyt '+how+'!' : 'Pakenijoiden sijainnit paljastettu!'); buzz(200); }
         if (!first && myRole==='runner') { toast(state.liveSec ? 'Paljastus: etsijät näkevät sijaintisi '+how+'.' : 'Paljastus: etsijät näkivät sijaintisi kartalla. Et jäänyt kiinni.'); buzz([100,80,100]); }
@@ -1095,7 +1168,7 @@ function tick(){
   }
   for (const id of players.keys()) applyVisibility(id);
   drawPings();
-  render();
+  render(); syncPanels(); renderStats(); renderChatTo();
 }
 setInterval(tick, 1000);
 
@@ -1135,6 +1208,83 @@ function render(){
     li.textContent = hidden+' pelaaja'+(hidden>1?'a':'')+' piilossa sinulta.'; ul.append(li);
   }
 }
+
+// In game the bottom panel stays clean: players, stats and chat open from the dock.
+function canStats(id){
+  if (id===myId || !state || state.phase!=='running') return true;
+  const me = roleOf(myId), f = state.statsFor || 'all';
+  return me==='out' || f==='all' || (f==='seek' && me==='seeker') || (f==='run' && me==='runner');
+}
+function syncPanels(){
+  const inGame = !!state && state.phase!=='lobby', chatOk = !state || state.chat!=='off';
+  if (!chatOk) chatOpen = false;
+  $('menuBtn').style.display = inGame ? '' : 'none';
+  $('menuBtn').classList.toggle('on', drawerOpen && inGame);
+  $('chatBtn').style.display = chatOk ? '' : 'none';
+  $('chatBtn').classList.toggle('on', chatOpen);
+  const showDrawer = inGame && drawerOpen;
+  $('drawer').style.display = showDrawer ? 'block' : 'none';
+  $('players').style.display = !inGame || (showDrawer && drawerTab==='players') ? '' : 'none';
+  $('statsList').style.display = showDrawer && drawerTab==='stats' ? '' : 'none';
+  [...$('drawTabs').children].forEach(b => b.classList.toggle('on', b.dataset.d===drawerTab));
+  $('chatBox').style.display = chatOpen ? 'block' : 'none';
+  if (chatOpen) chatUnread = 0;
+  $('chatN').textContent = chatUnread; $('chatN').style.display = chatUnread && !chatOpen ? 'grid' : 'none';
+}
+function renderStats(){
+  const ul = $('statsList'); if (ul.style.display==='none') return; ul.textContent = '';
+  const rows = [...players.entries()].filter(([id]) => canStats(id)).sort((a,b) => (b[0]===myId) - (a[0]===myId) || ((b[1].m||0) - (a[1].m||0)));
+  for (const [id,p] of rows) {
+    const li = document.createElement('li'), role = roleOf(id), m = id===myId ? myDist : (p.m||0), c = catches.get(id)||0;
+    const dot = document.createElement('span'); dot.className = 'dot'; dot.style.background = role==='seeker' ? '#ff4d4d' : role==='out' ? '#888' : id===myId ? '#ffb703' : colorFor(id);
+    const nm = document.createElement('span'); nm.className = 'pname'; nm.textContent = id===myId ? p.name+' (sinä)' : p.name;
+    const v = document.createElement('span'); v.className = 'sv'; v.textContent = fmtDist(m) + (role==='seeker' || c ? ' · ✋ '+c : '');
+    li.append(dot, nm, v); ul.append(li);
+  }
+  const hid = players.size - rows.length;
+  if (hid > 0) { const li = document.createElement('li'); li.style.opacity = '.75'; li.textContent = 'Muiden tilastot näkyvät pelin jälkeen.'; ul.append(li); }
+}
+// Chat: messages go over the game's event channel; each phone shows only those meant for it.
+const chatFor = e => e.by===myId || e.to==='all' || e.to===myId || (e.to==='seek' && roleOf(myId)==='seeker') || (e.to==='run' && roleOf(myId)==='runner');
+const toName = to => to==='all' ? 'Kaikki' : to==='seek' ? 'Etsijät' : to==='run' ? 'Pakenijat' : to===myId ? 'Sinulle' : (players.get(to)||{}).name || '?';
+function onChat(e){
+  if (!e.id || chatSeen.has(e.id) || typeof e.text!=='string' || !chatFor(e)) return;
+  chatSeen.add(e.id);
+  chatMsgs.push({ by:e.by, name:String(e.name||'?').slice(0,16), to:String(e.to), text:e.text.slice(0,200), t:Number(e.t)||Date.now() });
+  if (chatMsgs.length > 100) chatMsgs.shift();
+  if (e.by!==myId && !chatOpen) { chatUnread++; buzz(60); }
+  renderChat(); syncPanels();
+}
+function renderChat(){
+  const log = $('chatLog'); log.textContent = '';
+  if (!chatMsgs.length) { const d = document.createElement('div'); d.className = 'empty'; d.textContent = 'Ei viestejä vielä. Valitse vastaanottaja ja kirjoita.'; log.append(d); }
+  for (const m of chatMsgs) {
+    const d = document.createElement('div'); d.className = 'cm'+(m.by===myId ? ' mine' : '');
+    const h = document.createElement('small'), tm = new Date(m.t);
+    h.textContent = (m.by===myId ? 'Sinä' : m.name)+' → '+toName(m.to)+' · '+String(tm.getHours()).padStart(2,'0')+':'+String(tm.getMinutes()).padStart(2,'0');
+    d.append(h, document.createTextNode(m.text)); log.append(d);
+  }
+  log.scrollTop = log.scrollHeight;
+}
+let chatToKey = '';
+function renderChatTo(){
+  const sel = $('chatTo'), run = running(), others = [...players.entries()].filter(([id]) => id!==myId);
+  const opts = [['all','Kaikki'], ...(run ? [['seek','Etsijät'],['run','Pakenijat']] : []), ...others.map(([id,p]) => [id, p.name])];
+  const key = opts.map(o => o.join(':')).join('|'); if (key===chatToKey) return; chatToKey = key;
+  const v = sel.value; sel.textContent = '';
+  for (const [val, lbl] of opts) { const o = document.createElement('option'); o.value = val; o.textContent = lbl; sel.append(o); }
+  sel.value = opts.some(o => o[0]===v) ? v : 'all';
+}
+function sendChat(){
+  const text = $('chatIn').value.trim().slice(0,200); if (!text || !client || !client.connected) return;
+  pub('ev', { type:'chat', id:myId+'_'+Date.now().toString(36), by:myId, name:myName, to:$('chatTo').value, text, t:Date.now() });
+  $('chatIn').value = '';
+}
+$('chatSend').addEventListener('click', sendChat);
+$('chatIn').addEventListener('keydown', e => { if (e.key==='Enter') sendChat(); });
+$('chatBtn').addEventListener('click', () => { chatOpen = !chatOpen; if (chatOpen) drawerOpen = false; syncPanels(); if (chatOpen) { renderChatTo(); renderChat(); } });
+$('menuBtn').addEventListener('click', () => { drawerOpen = !drawerOpen; if (drawerOpen) chatOpen = false; syncPanels(); renderStats(); });
+for (const b of $('drawTabs').children) { b.innerHTML = icon(b.dataset.d==='stats' ? 'chart' : 'users', 22, 2.2); b.addEventListener('click', () => { drawerTab = b.dataset.d; syncPanels(); renderStats(); }); }
 
 function setStatus(s){ $('status').textContent = s; }
 async function keepAwake(){ try { if ('wakeLock' in navigator) wakeLock = await navigator.wakeLock.request('screen'); } catch {} }
