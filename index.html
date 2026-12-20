@@ -185,6 +185,20 @@ span.rolebtn{display:inline-flex;align-items:center}
 .lt-dock button{position:relative}
 .lt-dock button.on{background:#3fffa0;color:#04140d}
 .badgeN{position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;border-radius:10px;background:#ff4d4d;color:#fff;font-size:12px;font-weight:800;display:none;place-items:center;padding:0 5px}
+#taskBox{display:none;margin-bottom:8px}
+.task{background:#2a1450;border:1px solid #b46bff88;border-radius:16px;padding:10px 12px;margin-bottom:6px;color:#f1e6ff}
+.task b{display:block;font-size:16px;margin-bottom:2px}
+.task .tmeta{font-size:13px;opacity:.9;display:flex;gap:10px;flex-wrap:wrap}
+.task.near{border-color:#3fffa0;box-shadow:0 0 14px #3fffa055}
+.task .tbtn{margin-top:8px;width:100%;min-height:48px;border-radius:12px;background:#b46bff;color:#170530;border:0;font-weight:800;font-size:16px;display:flex;align-items:center;justify-content:center;gap:8px}
+#taskSetBtn{display:none;width:100%;min-height:50px;font-size:17px;margin-bottom:8px;background:#b46bff;color:#170530;border-radius:18px;align-items:center;justify-content:center;gap:8px;border:0;font-weight:800}
+#taskSetBtn:disabled{opacity:.55}
+#spotList{display:flex;flex-direction:column;gap:6px;margin:6px 0}
+.spot{display:flex;gap:6px;align-items:center}
+.spot span{width:26px;height:26px;border-radius:50%;background:#b46bff;color:#170530;font-weight:800;display:grid;place-items:center;flex:none;font-size:13px}
+.spot input{flex:1;min-width:0;min-height:40px;border-radius:10px;background:#06150f;color:#e9fff4;border:1px solid #3fffa055;padding:0 8px;font-size:15px}
+.spot button{flex:none;width:40px;height:40px;min-height:40px;padding:0;border-radius:10px;background:#ff4d4d22;color:#ff8a8a;border:1px solid #ff4d4d66;display:grid;place-items:center}
+.cm img{display:block;max-width:220px;border-radius:10px;margin-top:4px}
 #toast{position:fixed;left:50%;top:22%;transform:translateX(-50%);background:#1b1b1b;color:#fff;padding:10px 16px;border-radius:12px;display:none;z-index:2500;max-width:90vw;text-align:center}
 </style>
 </head>
@@ -248,6 +262,9 @@ span.rolebtn{display:inline-flex;align-items:center}
     <div id="alert"></div>
     <div id="hint"></div>
     <button id="tagBtn" class="red"><span data-i="hand" data-s="28" data-w="2.4"></span>Kiinni!</button>
+    <div id="taskBox"></div>
+    <button id="taskSetBtn"><span data-i="task" data-s="22" data-w="2.4"></span><span id="taskSetTxt">Aseta tehtävä</span></button>
+    <input id="taskCam" type="file" accept="image/*" capture="environment" style="display:none">
     <button id="radarBtn"><span data-i="radar" data-s="24" data-w="2.4"></span><span id="radarTxt">Näytä etsijät</span></button>
     <div id="setup">
       <div class="lt-title"><span data-i="gear" data-s="16"></span>PELIN ASETUKSET<span class="lt-grow"></span><span data-i="crown" data-s="16" title="Vain pelinjohtaja näkee nämä"></span></div>
@@ -298,6 +315,8 @@ span.rolebtn{display:inline-flex;align-items:center}
         <small>0 = ei koskaan</small>
         <div class="lt-line"><label class="lt-l" for="pingMode"><span data-i="live" data-s="18"></span>Live</label><div class="lt-step" data-step="5"><input id="pingMode" type="number" inputmode="numeric" min="0" max="600" step="1" value="0"><span class="lt-unit">s</span></div></div>
         <small style="display:block;opacity:.8;margin:-2px 0 6px">Live 0 = vain sen hetken sijainti. Muuten etsijät näkevät pakenijat livenä näin monta sekuntia.</small>
+        <div class="lt-line"><label class="lt-l" for="seenTrail"><span data-i="pin" data-s="18"></span>Jälki</label><div class="lt-step" data-step="30"><input id="seenTrail" type="number" inputmode="numeric" min="0" max="3600" step="1" value="120"><span class="lt-unit">s</span></div></div>
+        <small>Kun pakenija katoaa näkyvistä (paljastuksen tai liven jälkeen), hänen viimeisin sijaintinsa jää etsijöiden kartalle näin moneksi sekunniksi. 0 = ei jälkeä.</small>
       </div>
 
       <div class="lt-card">
@@ -307,6 +326,23 @@ span.rolebtn{display:inline-flex;align-items:center}
         <div class="lt-line"><label class="lt-l" for="radarSec"><span data-i="clock" data-s="18"></span>Kesto</label><div class="lt-step" data-step="5"><input id="radarSec" type="number" inputmode="numeric" min="1" max="600" step="1" value="20"><span class="lt-unit">s</span></div></div>
         <div class="lt-line"><label class="lt-l" for="radarTrail"><span data-i="eye" data-s="18"></span>Jälki</label><div class="lt-step" data-step="10"><input id="radarTrail" type="number" inputmode="numeric" min="0" max="600" step="1" value="60"><span class="lt-unit">s</span></div></div>
         <small>Jokainen pakenija voi pelin aikana näin monta kertaa painaa nappia ja nähdä etsijöiden sijainnin näin monta sekuntia. Kun aika loppuu, etsijöiden viimeisin sijainti jää kartalle Jälki-ajaksi, mutta ei enää päivity. 0 kertaa = ei käytössä.</small>
+      </div>
+
+      <div class="lt-card">
+        <div class="lt-ch"><span data-i="task" data-s="18"></span>Tehtävät</div>
+        <div class="lt-line"><label class="lt-l" for="taskOn"><span data-i="task" data-s="18"></span>Tila</label><select id="taskOn"><option value="off" data-ic="out">Pois</option><option value="on" data-ic="check">Päällä</option></select></div>
+        <div id="taskOpts">
+        <small style="margin:-2px 0 8px">Pelin aikana pakenijoille avautuu tehtäviä kartan paikkoihin. Paikalla pitää käydä aikarajan sisällä, tai putoaa pelistä.</small>
+        <div class="lt-line"><label class="lt-l" for="taskEvery"><span data-i="repeat" data-s="18"></span>Väli</label><div class="lt-step" data-step="30"><input id="taskEvery" type="number" inputmode="numeric" min="30" max="3600" step="1" value="300"><span class="lt-unit">s</span></div></div>
+        <div class="lt-line"><label class="lt-l" for="taskTime"><span data-i="clock" data-s="18"></span>Aikaa</label><div class="lt-step" data-step="30"><input id="taskTime" type="number" inputmode="numeric" min="30" max="3600" step="1" value="300"><span class="lt-unit">s</span></div></div>
+        <div class="lt-line"><label class="lt-l" for="taskRadius"><span data-i="pin" data-s="18"></span>Säde</label><div class="lt-step" data-step="5"><input id="taskRadius" type="number" inputmode="numeric" min="10" max="200" step="1" value="30"><span class="lt-unit">m</span></div></div>
+        <div class="lt-line"><label class="lt-l" for="taskPhoto"><span data-i="camera" data-s="18"></span>Kuva</label><select id="taskPhoto"><option value="yes" data-ic="camera">Vaaditaan</option><option value="no" data-ic="pin">Ei</option></select></div>
+        <div class="lt-line"><label class="lt-l" for="seekTasks"><span data-i="search" data-s="18"></span>Etsijälle</label><div class="lt-step" data-step="1"><input id="seekTasks" type="number" inputmode="numeric" min="0" max="20" step="1" value="1"><span class="lt-unit">krt</span></div></div>
+        <small>Etsijä voi pelin aikana asettaa näin monta tehtävää itse valitsemaansa paikkaan.</small>
+        <div style="display:flex;align-items:center;gap:6px;font-weight:700;margin:10px 0 2px"><span data-i="pin" data-s="18"></span>Paikat</div>
+        <small>Napauta karttaa, kun tämä välilehti on auki, niin siihen tulee tehtäväpaikka. Kirjoita tehtävä, esim. "Ota kuva patsaasta". Jos paikkoja ei ole tai ne loppuvat, paikka arvotaan alueen sisältä.</small>
+        <div id="spotList"></div>
+        </div>
       </div>
 
       <div class="lt-card">
@@ -346,6 +382,12 @@ span.rolebtn{display:inline-flex;align-items:center}
   <h2 id="endTitle"></h2>
   <p id="endText"></p>
   <div class="btns"><button id="againBtn">Uusi peli</button><button id="endClose" class="ghost">Sulje</button></div>
+</div></div>
+<div class="modal" id="taskModal"><div>
+  <h2>Uusi tehtävä</h2>
+  <p>Kirjoita tehtävä pakenijoille. Heillä on <b id="taskModalT"></b> aikaa käydä paikalla.</p>
+  <input id="taskText" maxlength="80" placeholder="esim. Ota kuva punaisesta autosta" style="width:100%;min-height:46px;border-radius:12px;padding:0 10px;font-size:16px;box-sizing:border-box">
+  <div class="btns"><button id="taskOk">Aseta</button><button id="taskCancel" class="ghost">Peru</button></div>
 </div></div>
 <div id="toast"></div>
 
@@ -413,6 +455,8 @@ const ICONS = {
   share:'<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/>',
   logout:'<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/>',
   minus:'<path d="M5 12h14"/>',
+  task:'<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 12l2 2 4-4"/>',
+  camera:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
   menu:'<path d="M4 6h16M4 12h16M4 18h16"/>',
   chart:'<path d="M4 20V11M10 20V5M16 20v-6M2 20h20"/>',
   chat:'<path d="M21 12a8.5 8.5 0 0 1-12.4 7.5L3 21l1.5-5.2A8.5 8.5 0 1 1 21 12z"/>',
@@ -423,6 +467,7 @@ const ICONS = {
 const icon = (n,sz=24,w=2) => `<svg viewBox="0 0 24 24" width="${sz}" height="${sz}" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n]}</svg>`;
 document.querySelectorAll('[data-i]').forEach(e => e.insertAdjacentHTML('afterbegin', icon(e.dataset.i, +e.dataset.s||24, +e.dataset.w||2)));
 
+var setupTab = '';
 // Asetusvälilehdet: symbolirivi, napautus näyttää vain sen aiheen
 (() => {
   const cards = [...document.querySelectorAll('#setup .lt-card')];
@@ -433,7 +478,7 @@ document.querySelectorAll('[data-i]').forEach(e => e.insertAdjacentHTML('afterbe
     b.innerHTML = icon(h.querySelector('span[data-i]').dataset.i, 24, 2.2);
     b.onclick = () => show(i); bar.appendChild(b);
   });
-  const show = i => { let t = +localStorage.hp_tab || 0; if (i != null) t = i; if (!cards[t]) t = 0; localStorage.hp_tab = t;
+  const show = i => { let t = +localStorage.hp_tab || 0; if (i != null) t = i; if (!cards[t]) t = 0; localStorage.hp_tab = t; setupTab = cards[t].querySelector('.lt-ch').textContent.trim(); setTimeout(() => { try { drawSpots(); } catch {} });
     cards.forEach((c, j) => c.classList.toggle('lt-hid', j !== t)); [...bar.children].forEach((b, j) => { b.classList.toggle('on', j === t); b.setAttribute('aria-selected', j === t); }); };
   document.querySelector('#setup>.lt-title').after(bar); show();
 })();
@@ -642,6 +687,8 @@ function initMap(){
   map = L.map('map', { zoomControl:true }).setView([60.17,24.94], 15);
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom:19, attribution:'© OpenStreetMap' }).addTo(map);
   map.on('click', e => {
+    if (placingTask) { placingTask = false; askTask({ lat:e.latlng.lat, lng:e.latlng.lng }); return; }
+    if (canEditZone() && setupTab==='Tehtävät' && $('taskOn').value==='on') { taskSpots.push({ lat:e.latlng.lat, lng:e.latlng.lng, text:'' }); renderSpots(); drawSpots(); publishLobby(false); return; }
     if (!canEditZone()) return;
     const t = tgt(), at = { lat:e.latlng.lat, lng:e.latlng.lng };
     if (!draft) { draft = makeShape(shapeOf.start, at, +$('radius').value); }
@@ -665,6 +712,8 @@ function restoreSetup(st){
   if (st.pingEvery !== undefined) set('pingEvery', Math.round(st.pingEvery*60));
   set('pingMode', st.liveSec); set('outLimit', st.outLimit); set('radarUses', st.radarUses); set('radarSec', st.radarSec); if (st.radarTrail!=null) set('radarTrail', st.radarTrail);
   set('shrinkMode', st.shrinkMode); set('shrinkSteps', st.shrinkSteps); set('statsFor', st.statsFor); set('chatOn', st.chat); syncShrinkUi();
+  set('taskOn', st.taskOn); set('taskEvery', st.taskEvery); set('taskTime', st.taskTime); set('taskRadius', st.taskRadius); set('taskPhoto', st.taskPhoto); set('seekTasks', st.seekTasks); set('seenTrail', st.seenTrail);
+  if (Array.isArray(st.taskSpots)) taskSpots = st.taskSpots.map(t => ({ ...t })); syncTaskUi(); renderSpots();
   set('endMode', st.endMode); set('roleMode', st.roleMode);
   if (Array.isArray(st.pick)) pick = st.pick.slice();
   if ($('seekersBox')) syncRoleUi();
@@ -779,7 +828,9 @@ const clampNum = (id, lo, hi, dflt) => { const v = Math.round(+$(id).value); ret
 const durMin = () => clampNum('dur', 1, 600, 30);
 const headMin = () => clampNum('head', 0, 900, 120)/60;   // typed in seconds, kept in minutes
 const outLimitVal = () => clampNum('outLimit', 0, 600, 30);
-const extraSettings = () => ({ shrinkMode: $('shrinkMode').value, shrinkSteps: clampNum('shrinkSteps', 1, 30, 9), statsFor: $('statsFor').value, chat: $('chatOn').value });
+const taskSettings = () => ({ taskOn: $('taskOn').value, taskEvery: clampNum('taskEvery', 30, 3600, 300), taskTime: clampNum('taskTime', 30, 3600, 300),
+  taskRadius: clampNum('taskRadius', 10, 200, 30), taskPhoto: $('taskPhoto').value, seekTasks: clampNum('seekTasks', 0, 20, 1), taskSpots: taskSpots.map(t => ({ ...t })) });
+const extraSettings = () => ({ ...taskSettings(), seenTrail: clampNum('seenTrail', 0, 3600, 120), shrinkMode: $('shrinkMode').value, shrinkSteps: clampNum('shrinkSteps', 1, 30, 9), statsFor: $('statsFor').value, chat: $('chatOn').value });
 const syncShrinkUi = () => { const st = $('shrinkMode').value!=='smooth'; $('shrinkStepsBox').style.display = st ? '' : 'none';
   $('shrinkHelp').textContent = st ? 'Raja pysyy paikallaan ja sulkeutuu näin monessa vaiheessa tasaisin välein. Loppualue saavutetaan, kun 90 % pelistä on kulunut.' : 'Raja pienenee koko ajan tasaisesti ja on loppualueen kokoinen, kun 90 % pelistä on kulunut.'; };
 const radarSettings = () => ({ radarUses: clampNum('radarUses', 0, 20, 2), radarSec: clampNum('radarSec', 1, 600, 20), radarTrail: clampNum('radarTrail', 0, 600, 60) });
@@ -811,9 +862,10 @@ function renderPick(){
 $('players').addEventListener('pointerdown', e => { const b = e.target.closest('.rolebtn[data-id]'); if (b && isHost() && !running()) { e.preventDefault(); togglePick(b.dataset.id); } });
 function togglePick(id){ pick = pick.includes(id) ? pick.filter(x => x!==id) : [...pick, id]; publishLobby(false); render(); renderPick(); }
 const revealSettings = () => { const sec = clampNum('pingEvery', 0, 3600, 180); return { pingEvery: sec ? Math.max(10, sec)/60 : 0, liveSec:clampNum('pingMode', 0, 600, 0) }; };
-['dur','head','mode','pingEvery','pingMode','outLimit','seekers','radarUses','radarSec','radarTrail','shrinkMode','shrinkSteps','statsFor','chatOn'].forEach(id => $(id).addEventListener('change', () => publishLobby(false)));
+['dur','head','mode','pingEvery','pingMode','outLimit','seekers','radarUses','radarSec','radarTrail','shrinkMode','shrinkSteps','statsFor','chatOn','taskOn','taskEvery','taskTime','taskRadius','taskPhoto','seekTasks','seenTrail'].forEach(id => $(id).addEventListener('change', () => publishLobby(false)));
 $('dur').addEventListener('change', () => { $('dur').value = durMin(); });
 $('shrinkMode').addEventListener('change', syncShrinkUi);
+$('taskOn').addEventListener('change', () => { syncTaskUi(); drawSpots(); });
 $('shrinkSteps').addEventListener('change', () => { $('shrinkSteps').value = clampNum('shrinkSteps', 1, 30, 9); });
 $('outLimit').addEventListener('change', () => { $('outLimit').value = outLimitVal(); });
 $('head').addEventListener('change', () => { $('head').value = clampNum('head', 0, 900, 120); });
@@ -843,7 +895,7 @@ $('startBtn').addEventListener('click', () => {
   const es = endSettings();
   if (es.endMode==='custom' && !inPoly(es.endC, zonePts(draft))) return toast('Siirrä loppualue pelialueen sisälle.');
   const s = { phase:'running', host:myId, zone:draft, ...es, endC: es.endMode==='custom' ? es.endC : pickEnd(draft),
-    dur:durMin(), head:headMin(), mode:$('mode').value, ...revealSettings(), outLimit:outLimitVal(), ...roleSettings(), ...radarSettings(), ...extraSettings(), seekers, startAt:Date.now()+2000 };
+    dur:durMin(), head:headMin(), mode:$('mode').value, ...revealSettings(), outLimit:outLimitVal(), ...roleSettings(), ...radarSettings(), ...extraSettings(), tasks:[], seekers, startAt:Date.now()+2000 };
   caught = false; send();
   setState(s); pub('state', s, true); buildEditor();
 });
@@ -941,7 +993,8 @@ function setState(s){
   if (s.phase==='lobby' && isHost() && !draft) { draft = s.zone.type ? s.zone : { type:'circle', ...s.zone }; shapeOf.start = draft.type==='circle' ? 'circle' : shapeOf.start==='square' ? 'square' : 'poly'; }
   if (!prev || prev.phase!==s.phase || prev.startAt!==s.startAt) {
     pings = []; radarTrail = []; lastPingIdx = -1; lastWarnIdx = -1; buildEditor();
-    lastSeen.clear(); catches.clear(); distAnchor = null; myDist = s.phase==='running' ? (+store.get(distKey()) || 0) : (s.phase==='ended' ? myDist : 0);
+    lastSeen.clear(); catches.clear(); tasksDone.clear(); taskImgs.clear();
+    try { myTasks = new Set(JSON.parse(store.get(taskKey()) || '[]')); seekTasksUsed = +store.get(taskKey()+'_s') || 0; } catch { myTasks = new Set(); seekTasksUsed = 0; } distAnchor = null; myDist = s.phase==='running' ? (+store.get(distKey()) || 0) : (s.phase==='ended' ? myDist : 0);
     try { const r = JSON.parse(store.get(radarKey()) || '{}'); radarUsed = r.used|0; radarUntil = +r.until || 0; } catch { radarUsed = 0; radarUntil = 0; }
   }
   drawZone(); tick();
@@ -963,6 +1016,19 @@ function onEvent(e){
     $('tagText').textContent = name+' sanoo ottaneensa sinut kiinni'+(d!==null ? ' ('+fmtDist(d)+' päässä)' : '')+'. '
       + (d!==null ? 'Jos et vastaa, kiinniotto hyväksytään '+CONFIRM_S+' sekunnissa.' : 'Sijaintisi ei ole juuri nyt tarkka, joten vastaa itse. Ilman vastausta kiinniotto hylätään.');
     $('tagModal').style.display='flex'; buzz([300,100,300]);
+  } else if (e.type==='taskreq') {
+    if (isHost() && running() && typeof e.text==='string' && typeof e.lat==='number' && !(state.tasks||[]).some(t => t.id===e.id)) {
+      const now = Date.now();
+      addTasks([{ id:String(e.id).slice(0,40), lat:e.lat, lng:e.lng, text:e.text.slice(0,80), by:e.by, open:now, until:now + (state.taskTime||300)*1000 }]);
+    }
+  } else if (e.type==='taskdone') {
+    const set = tasksDone.get(e.by) || new Set(); set.add(e.task); tasksDone.set(e.by, set);
+    const p = players.get(e.by), t = (state && state.tasks || []).find(x => x.id===e.task);
+    if (e.by!==myId) toast((p ? p.name : e.name || 'Pakenija')+' suoritti tehtävän'+(t && t.text ? ': '+t.text : '')+'.');
+    if (typeof e.img==='string' && e.img.startsWith('data:image/jpeg;base64,') && e.img.length < 400000)
+      onChat({ id:'td_'+e.by+'_'+e.task, by:e.by, name:e.name, to:'all', text:'📋 '+(t && t.text ? t.text : 'Tehtävä suoritettu'), img:e.img, t:e.t });
+  } else if (e.type==='taskfail' && e.target!==myId) {
+    const p = players.get(e.target); toast((p?p.name:'Pakenija')+' putosi pelistä: tehtävä jäi tekemättä.');
   } else if (e.type==='chat') {
     onChat(e);
   } else if (e.type==='caught') {
@@ -1074,8 +1140,8 @@ function drawPings(){
   if (pingLayer) { map.removeLayer(pingLayer); pingLayer = null; }
   if (!running()) return;
   const me = roleOf(myId), runnerView = me==='runner' && radarTrail.length && radarUntil <= Date.now();
-  if (me==='seeker') for (const [id,p] of players) if (id!==myId && roleOf(id)==='runner' && canSee(id)) lastSeen.set(id, { name:p.name, lat:p.lat, lng:p.lng, at:p.t });
-  const marks = runnerView ? radarTrail : me==='seeker' ? [...lastSeen.entries()].filter(([id]) => roleOf(id)==='runner' && !canSee(id)).map(([,q]) => q) : [];
+  if (me==='seeker') for (const [id,p] of players) if (id!==myId && roleOf(id)==='runner' && canSee(id)) lastSeen.set(id, { name:p.name, lat:p.lat, lng:p.lng, at:p.t, vis:Date.now() });
+  const marks = runnerView ? radarTrail : me==='seeker' ? [...lastSeen.entries()].filter(([id,q]) => roleOf(id)==='runner' && !canSee(id) && Date.now() - q.vis < (state.seenTrail ?? 120)*1000).map(([,q]) => q) : [];
   if (!marks.length) return;
   pingLayer = L.layerGroup(marks.map(q => L.circleMarker([q.lat,q.lng], { radius:8, color:'#ff4d4d', weight:2, dashArray:'3 3', fillColor:'#fff', fillOpacity:.6 })
     .bindTooltip(esc(q.name)+' · '+mmss(Date.now()-q.at)+' sitten', { permanent:true, direction:'top', offset:[0,-8], className:'lbl' }))).addTo(map);
@@ -1131,7 +1197,7 @@ function tick(){
       if (idx > 0 && idx !== lastPingIdx) {
         const first = lastPingIdx === -1 && now - (t0+idx*pi) > 5000; // joined late: no fanfare
         lastPingIdx = idx;
-        if (!state.liveSec) for (const [id,p] of players) if (id!==myId && roleOf(id)==='runner') lastSeen.set(id, { name:p.name, lat:p.lat, lng:p.lng, at:now });
+        if (!state.liveSec) for (const [id,p] of players) if (id!==myId && roleOf(id)==='runner') lastSeen.set(id, { name:p.name, lat:p.lat, lng:p.lng, at:now, vis:now });
         const how = state.liveSec ? 'livenä '+state.liveSec+' s ajan' : '';
         if (!first && myRole==='seeker') { toast(state.liveSec ? 'Pakenijat näkyvät nyt '+how+'!' : 'Pakenijoiden sijainnit paljastettu!'); buzz(200); }
         if (!first && myRole==='runner') { toast(state.liveSec ? 'Paljastus: etsijät näkevät sijaintisi '+how+'.' : 'Paljastus: etsijät näkivät sijaintisi kartalla. Et jäänyt kiinni.'); buzz([100,80,100]); }
@@ -1168,6 +1234,7 @@ function tick(){
   }
   for (const id of players.keys()) applyVisibility(id);
   drawPings();
+  taskTick(now);
   render(); syncPanels(); renderStats(); renderChatTo();
 }
 setInterval(tick, 1000);
@@ -1238,7 +1305,8 @@ function renderStats(){
     const li = document.createElement('li'), role = roleOf(id), m = id===myId ? myDist : (p.m||0), c = catches.get(id)||0;
     const dot = document.createElement('span'); dot.className = 'dot'; dot.style.background = role==='seeker' ? '#ff4d4d' : role==='out' ? '#888' : id===myId ? '#ffb703' : colorFor(id);
     const nm = document.createElement('span'); nm.className = 'pname'; nm.textContent = id===myId ? p.name+' (sinä)' : p.name;
-    const v = document.createElement('span'); v.className = 'sv'; v.textContent = fmtDist(m) + (role==='seeker' || c ? ' · ✋ '+c : '');
+    const td = (tasksDone.get(id) || new Set()).size;
+    const v = document.createElement('span'); v.className = 'sv'; v.textContent = fmtDist(m) + (role==='seeker' || c ? ' · ✋ '+c : '') + (state && state.taskOn==='on' && role!=='seeker' ? ' · 📋 '+td : '');
     li.append(dot, nm, v); ul.append(li);
   }
   const hid = players.size - rows.length;
@@ -1250,7 +1318,7 @@ const toName = to => to==='all' ? 'Kaikki' : to==='seek' ? 'Etsijät' : to==='ru
 function onChat(e){
   if (!e.id || chatSeen.has(e.id) || typeof e.text!=='string' || !chatFor(e)) return;
   chatSeen.add(e.id);
-  chatMsgs.push({ by:e.by, name:String(e.name||'?').slice(0,16), to:String(e.to), text:e.text.slice(0,200), t:Number(e.t)||Date.now() });
+  chatMsgs.push({ by:e.by, name:String(e.name||'?').slice(0,16), to:String(e.to), text:e.text.slice(0,200), t:Number(e.t)||Date.now(), img:e.img });
   if (chatMsgs.length > 100) chatMsgs.shift();
   if (e.by!==myId && !chatOpen) { chatUnread++; buzz(60); }
   renderChat(); syncPanels();
@@ -1262,7 +1330,9 @@ function renderChat(){
     const d = document.createElement('div'); d.className = 'cm'+(m.by===myId ? ' mine' : '');
     const h = document.createElement('small'), tm = new Date(m.t);
     h.textContent = (m.by===myId ? 'Sinä' : m.name)+' → '+toName(m.to)+' · '+String(tm.getHours()).padStart(2,'0')+':'+String(tm.getMinutes()).padStart(2,'0');
-    d.append(h, document.createTextNode(m.text)); log.append(d);
+    d.append(h, document.createTextNode(m.text));
+    if (m.img) { const im = document.createElement('img'); im.src = m.img; im.alt = 'Tehtäväkuva'; d.append(im); }
+    log.append(d);
   }
   log.scrollTop = log.scrollHeight;
 }
@@ -1285,6 +1355,141 @@ $('chatIn').addEventListener('keydown', e => { if (e.key==='Enter') sendChat(); 
 $('chatBtn').addEventListener('click', () => { chatOpen = !chatOpen; if (chatOpen) drawerOpen = false; syncPanels(); if (chatOpen) { renderChatTo(); renderChat(); } });
 $('menuBtn').addEventListener('click', () => { drawerOpen = !drawerOpen; if (drawerOpen) chatOpen = false; syncPanels(); renderStats(); });
 for (const b of $('drawTabs').children) { b.innerHTML = icon(b.dataset.d==='stats' ? 'chart' : 'users', 22, 2.2); b.addEventListener('click', () => { drawerTab = b.dataset.d; syncPanels(); renderStats(); }); }
+
+// ---------- task mode ----------
+let taskSpots = [], spotLayer = null, taskLayer = null, placingTask = false, pendingTaskPos = null, myTasks = new Set(), seekTasksUsed = 0;
+const tasksDone = new Map(), taskImgs = new Map();
+const taskKey = () => 'hp_tasks_'+code+'_'+(state ? state.startAt : 0);
+const tasksOn = () => !!state && state.taskOn==='on';
+function syncTaskUi(){ $('taskOpts').style.display = $('taskOn').value==='on' ? '' : 'none'; }
+function renderSpots(){
+  const box = $('spotList'); box.textContent = '';
+  taskSpots.forEach((t, i) => {
+    const row = document.createElement('div'); row.className = 'spot';
+    const n = document.createElement('span'); n.textContent = i+1;
+    const inp = document.createElement('input'); inp.value = t.text || ''; inp.maxLength = 80; inp.placeholder = 'Tehtävä, esim. Ota kuva patsaasta';
+    inp.addEventListener('change', () => { taskSpots[i].text = inp.value.trim(); publishLobby(false); drawSpots(); });
+    const del = document.createElement('button'); del.type = 'button'; del.setAttribute('aria-label', 'Poista paikka'); del.innerHTML = icon('trash', 18);
+    del.addEventListener('click', () => { taskSpots.splice(i, 1); renderSpots(); drawSpots(); publishLobby(false); });
+    row.append(n, inp, del); box.append(row);
+  });
+}
+function drawSpots(){
+  if (!map) return;
+  if (spotLayer) { map.removeLayer(spotLayer); spotLayer = null; }
+  if (!isHost() || running() || $('taskOn').value!=='on' || !taskSpots.length) return;
+  const r = clampNum('taskRadius', 10, 200, 30);
+  spotLayer = L.layerGroup(taskSpots.flatMap((t, i) => [
+    L.circle([t.lat,t.lng], { radius:r, color:'#b46bff', weight:2, fillOpacity:.15, interactive:false }),
+    L.circleMarker([t.lat,t.lng], { radius:7, color:'#170530', weight:2, fillColor:'#b46bff', fillOpacity:1 })
+      .bindTooltip((i+1)+(t.text ? ' · '+esc(t.text) : ''), { permanent:true, direction:'top', offset:[0,-8], className:'lbl' })
+  ])).addTo(map);
+}
+// Host: opens a task every taskEvery seconds, at the host's spots in order and then at random points inside the border.
+function addTasks(list){ const s = { ...state, tasks:[...(state.tasks||[]), ...list] }; state = s; pub('state', s, true); }
+function hostTasks(now){
+  if (!isHost() || !running() || !tasksOn()) return;
+  const { t0, end } = times(), every = (state.taskEvery||300)*1000, have = new Set((state.tasks||[]).map(t => t.id)), add = [];
+  const spots = state.taskSpots || [];
+  for (let i = 1; t0 + i*every <= now; i++) {
+    const open = t0 + i*every; if (open >= end) break;
+    if (have.has('h'+i)) continue;
+    const sp = spots[i-1] || randomSpot(open);
+    add.push({ id:'h'+i, lat:sp.lat, lng:sp.lng, text: sp.text || 'Käy merkityssä paikassa', by:'host', open, until: open + (state.taskTime||300)*1000 });
+  }
+  if (add.length) addTasks(add);
+}
+function randomSpot(at){
+  const z = state.zone.type ? state.zone : { type:'circle', ...state.zone }, cur = zoneAt(at).cur, k = cur.k || 1;
+  for (let i = 0; i < 300; i++) { const p = offset(cur, z.r*k*0.8*Math.sqrt(Math.random()), Math.random()*2*Math.PI); if (insideZone(p, z, cur, k*0.85)) return p; }
+  return { lat:cur.lat, lng:cur.lng };
+}
+const openTasks = now => (tasksOn() && running() ? state.tasks || [] : []).filter(t => now >= t.open && now < t.until);
+// Runner: each open task must be visited (and photographed, if the host asked for it) before its time runs out.
+function runnerTasks(now){
+  const box = $('taskBox'), me = roleOf(myId);
+  if (!tasksOn() || !running() || me!=='runner') { box.style.display = 'none'; box.textContent = ''; box.dataset.k = ''; return; }
+  for (const t of state.tasks || []) if (now >= t.until && !myTasks.has(t.id) && !caught) {
+    myTasks.add(t.id); store.set(taskKey(), JSON.stringify([...myTasks]));   // remember so it isn't failed twice
+    caught = true; send(); pub('ev', { type:'taskfail', target:myId, task:t.id, t:now });
+    toast('Putosit pelistä: tehtävä jäi tekemättä.'); buzz([600,200,600]); return;
+  }
+  const open = openTasks(now).filter(t => !myTasks.has(t.id));
+  const k = open.map(t => t.id+':'+(myPos && dist(myPos, t) <= (state.taskRadius||30))).join('|');
+  if (box.dataset.k !== k) {   // rebuilt only when something changes, so the photo button keeps its tap
+    box.dataset.k = k; box.textContent = '';
+    for (const t of open) {
+      const near = myPos && dist(myPos, t) <= (state.taskRadius||30);
+      const d = document.createElement('div'); d.className = 'task'+(near ? ' near' : ''); d.dataset.id = t.id;
+      const b = document.createElement('b'); b.textContent = '📋 '+t.text+(t.by!=='host' ? ' (etsijän tehtävä)' : '');
+      const m = document.createElement('div'); m.className = 'tmeta'; m.innerHTML = '<span class="tleft"></span><span class="tdist"></span>';
+      d.append(b, m);
+      if (near) {
+        const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'tbtn';
+        btn.innerHTML = icon(state.taskPhoto==='no' ? 'check' : 'camera', 20) + (state.taskPhoto==='no' ? 'Merkitse tehdyksi' : 'Ota kuva');
+        btn.addEventListener('click', () => { if (state.taskPhoto==='no') finishTask(t.id, null); else { camTask = t.id; $('taskCam').value = ''; $('taskCam').click(); } });
+        d.append(btn);
+      }
+      box.append(d);
+    }
+  }
+  for (const d of box.children) {
+    const t = open.find(x => x.id===d.dataset.id); if (!t) continue;
+    d.querySelector('.tleft').textContent = '⏳ '+mmss(t.until-now);
+    d.querySelector('.tdist').textContent = myPos ? '📍 '+fmtDist(dist(myPos, t))+' (säde '+(state.taskRadius||30)+' m)' : '';
+  }
+  box.style.display = open.length ? 'block' : 'none';
+}
+let camTask = null;
+$('taskCam').addEventListener('change', async () => {
+  const f = $('taskCam').files[0], id = camTask; camTask = null; if (!f || !id) return;
+  try {
+    const bmp = await createImageBitmap(f), sc = Math.min(1, 480/Math.max(bmp.width, bmp.height));
+    const c = document.createElement('canvas'); c.width = Math.round(bmp.width*sc); c.height = Math.round(bmp.height*sc);
+    c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+    finishTask(id, c.toDataURL('image/jpeg', 0.6));
+  } catch { toast('Kuvan käsittely ei onnistunut. Yritä uudelleen.'); }
+});
+function finishTask(id, img){
+  const t = (state.tasks||[]).find(x => x.id===id), now = Date.now();
+  if (!t || myTasks.has(id) || now >= t.until) return;
+  if (!myPos || dist(myPos, t) > (state.taskRadius||30)) return toast('Mene ensin tehtäväpaikalle.');
+  myTasks.add(id); store.set(taskKey(), JSON.stringify([...myTasks]));
+  pub('ev', { type:'taskdone', task:id, by:myId, name:myName, img: img || undefined, t:now });
+  toast('Tehtävä suoritettu!'); buzz(200); $('taskBox').dataset.k = '#'; tick();
+}
+// Seeker: may drop a task of their own on the map seekTasks times a game.
+$('taskSetBtn').addEventListener('click', () => {
+  if (!running() || roleOf(myId)!=='seeker' || seekTasksUsed >= (state.seekTasks|0)) return;
+  placingTask = !placingTask; toast(placingTask ? 'Napauta karttaa siihen kohtaan, johon tehtävä tulee.' : 'Tehtävän asetus peruttiin.'); tick();
+});
+function askTask(pos){ pendingTaskPos = pos; $('taskText').value = ''; $('taskModalT').textContent = mmss((state.taskTime||300)*1000); $('taskModal').style.display = 'flex'; $('taskText').focus(); }
+$('taskCancel').addEventListener('click', () => { $('taskModal').style.display = 'none'; pendingTaskPos = null; });
+$('taskOk').addEventListener('click', () => {
+  const text = $('taskText').value.trim().slice(0,80) || 'Käy merkityssä paikassa', pos = pendingTaskPos;
+  $('taskModal').style.display = 'none'; pendingTaskPos = null;
+  if (!pos || !running() || seekTasksUsed >= (state.seekTasks|0)) return;
+  seekTasksUsed++; store.set(taskKey()+'_s', String(seekTasksUsed));
+  pub('ev', { type:'taskreq', id:'s_'+myId+'_'+Date.now().toString(36), by:myId, lat:pos.lat, lng:pos.lng, text, t:Date.now() });
+  toast('Tehtävä asetettu. Pakenijoilla on '+mmss((state.taskTime||300)*1000)+' aikaa.'); tick();
+});
+function drawTasks(now){
+  if (taskLayer) { map.removeLayer(taskLayer); taskLayer = null; }
+  const me = roleOf(myId), list = openTasks(now).filter(t => !(me==='runner' && myTasks.has(t.id)));
+  if (!list.length) return;
+  const r = state.taskRadius || 30;
+  taskLayer = L.layerGroup(list.flatMap(t => [
+    L.circle([t.lat,t.lng], { radius:r, color:'#b46bff', weight:3, fillOpacity:.2, interactive:false }),
+    L.circleMarker([t.lat,t.lng], { radius:8, color:'#170530', weight:2, fillColor:'#b46bff', fillOpacity:1 })
+      .bindTooltip('📋 '+esc(t.text)+' · '+mmss(t.until-now), { permanent:true, direction:'top', offset:[0,-8], className:'lbl' })
+  ])).addTo(map);
+}
+function taskTick(now){
+  hostTasks(now); runnerTasks(now); drawTasks(now); drawSpots();
+  const b = $('taskSetBtn'), on = tasksOn() && running() && roleOf(myId)==='seeker' && now >= times().t0 && (state.seekTasks|0) > 0;
+  b.style.display = on ? 'flex' : 'none';
+  if (on) { const left = (state.seekTasks|0) - seekTasksUsed; b.disabled = left <= 0; $('taskSetTxt').textContent = placingTask ? 'Napauta karttaa… (peru)' : left > 0 ? 'Aseta tehtävä · '+left+' jäljellä' : 'Tehtävät asetettu'; }
+}
 
 function setStatus(s){ $('status').textContent = s; }
 async function keepAwake(){ try { if ('wakeLock' in navigator) wakeLock = await navigator.wakeLock.request('screen'); } catch {} }
