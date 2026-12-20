@@ -153,6 +153,8 @@ label{display:block;font-weight:600;margin:14px 0 6px}
 #tagBtn{display:none;width:100%;min-height:60px;font-size:22px;margin-bottom:8px}
 #radarBtn{display:none;width:100%;min-height:54px;font-size:18px;margin-bottom:8px;background:#3fa7ff;color:#06223a;border-radius:18px;align-items:center;justify-content:center;gap:8px}
 #radarBtn:disabled{opacity:.55}
+#beepBtn{display:none;width:100%;min-height:54px;font-size:18px;margin-bottom:8px;background:#ff8a3d;color:#2a0f00;border-radius:18px;align-items:center;justify-content:center;gap:8px;border:0;font-weight:800}
+#beepBtn:disabled{opacity:.55}
 .lbl{background:#1b1b1b;color:#fff;border:0;border-radius:8px;font-weight:700;padding:2px 6px;box-shadow:none}
 .lbl::before{display:none}
 .rolebtn{min-height:34px;padding:0 10px;border-radius:999px;font-size:13px;font-weight:800;border:0;flex:none}
@@ -265,6 +267,7 @@ span.rolebtn{display:inline-flex;align-items:center}
     <div id="taskBox"></div>
     <button id="taskSetBtn"><span data-i="task" data-s="22" data-w="2.4"></span><span id="taskSetTxt">Aseta tehtävä</span></button>
     <input id="taskCam" type="file" accept="image/*" capture="environment" style="display:none">
+    <button id="beepBtn"><span data-i="bell" data-s="24" data-w="2.4"></span><span id="beepTxt">Piippaa lähin</span></button>
     <button id="radarBtn"><span data-i="radar" data-s="24" data-w="2.4"></span><span id="radarTxt">Näytä etsijät</span></button>
     <div id="setup">
       <div class="lt-title"><span data-i="gear" data-s="16"></span>PELIN ASETUKSET<span class="lt-grow"></span><span data-i="crown" data-s="16" title="Vain pelinjohtaja näkee nämä"></span></div>
@@ -289,6 +292,8 @@ span.rolebtn{display:inline-flex;align-items:center}
         <div class="lt-ch"><span data-i="fence" data-s="18"></span>Raja</div>
         <div class="lt-line"><label class="lt-l" for="outLimit"><span data-i="clock" data-s="18"></span>Saa olla</label><div class="lt-step" data-step="10"><input id="outLimit" type="number" inputmode="numeric" min="0" max="600" step="1" value="30"><span class="lt-unit">s</span></div></div>
         <small>Ulkona pakenijan sijainti näkyy etsijöille heti. Ajan täyttyessä hän putoaa pelistä. 0 = ei putoa.</small>
+        <div class="lt-line"><label class="lt-l" for="outAlert"><span data-i="bell" data-s="18"></span>Hälytys</label><select id="outAlert"><option value="none">Ei</option><option value="vibrate" selected>Värinä</option><option value="sound">Ääni</option><option value="both">Molemmat</option></select></div>
+        <small>Mitä puhelin tekee, kun pelaaja on rajan ulkopuolella. Hälytys toistuu muutaman sekunnin välein, kunnes palaat alueelle.</small>
         <div class="lt-line"><label class="lt-l" for="shrinkMode"><span data-i="size" data-s="18"></span>Supistus</label><select id="shrinkMode"><option value="steps" data-ic="steps">Vaiheittain</option><option value="smooth" data-ic="smooth">Tasainen</option></select></div>
         <div class="lt-line" id="shrinkStepsBox"><label class="lt-l" for="shrinkSteps"><span data-i="repeat" data-s="18"></span>Vaiheita</label><div class="lt-step" data-step="1"><input id="shrinkSteps" type="number" inputmode="numeric" min="1" max="30" step="1" value="9"><span class="lt-unit">krt</span></div></div>
         <small id="shrinkHelp">Raja pysyy paikallaan ja sulkeutuu näin monessa vaiheessa tasaisin välein. Loppualue saavutetaan, kun 90 % pelistä on kulunut.</small>
@@ -325,7 +330,11 @@ span.rolebtn{display:inline-flex;align-items:center}
         <div class="lt-line"><label class="lt-l" for="radarUses"><span data-i="repeat" data-s="18"></span>Kertoja</label><div class="lt-step" data-step="1"><input id="radarUses" type="number" inputmode="numeric" min="0" max="20" step="1" value="2"><span class="lt-unit">krt</span></div></div>
         <div class="lt-line"><label class="lt-l" for="radarSec"><span data-i="clock" data-s="18"></span>Kesto</label><div class="lt-step" data-step="5"><input id="radarSec" type="number" inputmode="numeric" min="1" max="600" step="1" value="20"><span class="lt-unit">s</span></div></div>
         <div class="lt-line"><label class="lt-l" for="radarTrail"><span data-i="eye" data-s="18"></span>Jälki</label><div class="lt-step" data-step="10"><input id="radarTrail" type="number" inputmode="numeric" min="0" max="600" step="1" value="60"><span class="lt-unit">s</span></div></div>
-        <small>Jokainen pakenija voi pelin aikana näin monta kertaa painaa nappia ja nähdä etsijöiden sijainnin näin monta sekuntia. Kun aika loppuu, etsijöiden viimeisin sijainti jää kartalle Jälki-ajaksi, mutta ei enää päivity. 0 kertaa = ei käytössä.</small>
+        <small style="margin-bottom:10px">Jokainen pakenija voi pelin aikana näin monta kertaa painaa nappia ja nähdä etsijöiden sijainnin näin monta sekuntia. Kun aika loppuu, etsijöiden viimeisin sijainti jää kartalle Jälki-ajaksi, mutta ei enää päivity. 0 kertaa = ei käytössä.</small>
+        <div style="display:flex;align-items:center;gap:6px;font-weight:700;margin:12px 0 6px"><span data-i="bell" data-s="18"></span>Piippari (etsijöille)</div>
+        <div class="lt-line"><label class="lt-l" for="beepUses"><span data-i="repeat" data-s="18"></span>Kertoja</label><div class="lt-step" data-step="1"><input id="beepUses" type="number" inputmode="numeric" min="0" max="20" step="1" value="1"><span class="lt-unit">krt</span></div></div>
+        <div class="lt-line"><label class="lt-l" for="beepSec"><span data-i="clock" data-s="18"></span>Kesto</label><div class="lt-step" data-step="5"><input id="beepSec" type="number" inputmode="numeric" min="1" max="120" step="1" value="10"><span class="lt-unit">s</span></div></div>
+        <small>Jokainen etsijä voi näin monta kertaa saada lähimmän pakenijan puhelimen piippaamaan kovaa näin monta sekuntia. 0 kertaa = ei käytössä.</small>
       </div>
 
       <div class="lt-card">
@@ -455,6 +464,7 @@ const ICONS = {
   share:'<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/>',
   logout:'<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/>',
   minus:'<path d="M5 12h14"/>',
+  bell:'<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/>',
   task:'<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 12l2 2 4-4"/>',
   camera:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
   menu:'<path d="M4 6h16M4 12h16M4 18h16"/>',
@@ -545,6 +555,24 @@ const players = new Map();        // id -> {name, lat, lng, acc, t, caught, out,
 let zoneLayer = null, nextLayer = null, maskLayer = null, pingLayer = null;
 
 const toast = msg => { const t=$('toast'); t.textContent=msg; t.style.display='block'; clearTimeout(toast.h); toast.h=setTimeout(()=>t.style.display='none',2800); };
+// Sound: browsers allow audio only after a tap, so the audio context is opened on the first touch.
+let actx = null, alarmTimer = null, alarmEnd = 0;
+document.addEventListener('pointerdown', () => { try { if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)(); if (actx.state==='suspended') actx.resume(); } catch {} }, { capture:true });
+function tone(freq, ms, at){
+  if (!actx) return; const t = actx.currentTime + (at||0), o = actx.createOscillator(), g = actx.createGain();
+  o.type = 'square'; o.frequency.value = freq; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.9, t+0.01); g.gain.setValueAtTime(0.9, t+ms/1000-0.02); g.gain.exponentialRampToValueAtTime(0.0001, t+ms/1000);
+  o.connect(g).connect(actx.destination); o.start(t); o.stop(t+ms/1000+0.02);
+}
+const siren = () => { for (let i = 0; i < 4; i++) { tone(1900, 180, i*0.4); tone(1300, 180, i*0.4+0.2); } };   // 1.6 s of loud two-tone beeping
+function alarm(sec){   // loud beeping for sec seconds (the seeker's beeper)
+  alarmEnd = Math.max(alarmEnd, Date.now() + sec*1000);
+  if (alarmTimer) return;
+  const go = () => { if (Date.now() >= alarmEnd) { clearInterval(alarmTimer); alarmTimer = null; return; } siren(); buzz([300,100,300,100,300]); };
+  go(); alarmTimer = setInterval(go, 1600);
+}
+function outAlarm(){ const m = (state && state.outAlert) || 'vibrate'; if (m==='vibrate' || m==='both') buzz([500,200,500]); if (m==='sound' || m==='both') siren(); }
+let beepUsed = 0, lastOutAlarm = 0;
+const beepKey = () => 'hp_beep_'+code+'_'+(state ? state.startAt : 0);
 const buzz = p => { try { navigator.vibrate && navigator.vibrate(p) } catch {} };
 const newCode = () => { const a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s=''; for(let i=0;i<4;i++) s+=a[Math.floor(Math.random()*a.length)]; return s; };
 const colorFor = id => { let h=0; for(const c of id) h=(h*31+c.charCodeAt(0))>>>0; return COLORS[h%COLORS.length]; };
@@ -712,7 +740,7 @@ function restoreSetup(st){
   if (st.pingEvery !== undefined) set('pingEvery', Math.round(st.pingEvery*60));
   set('pingMode', st.liveSec); set('outLimit', st.outLimit); set('radarUses', st.radarUses); set('radarSec', st.radarSec); if (st.radarTrail!=null) set('radarTrail', st.radarTrail);
   set('shrinkMode', st.shrinkMode); set('shrinkSteps', st.shrinkSteps); set('statsFor', st.statsFor); set('chatOn', st.chat); syncShrinkUi();
-  set('taskOn', st.taskOn); set('taskEvery', st.taskEvery); set('taskTime', st.taskTime); set('taskRadius', st.taskRadius); set('taskPhoto', st.taskPhoto); set('seekTasks', st.seekTasks); set('seenTrail', st.seenTrail);
+  set('taskOn', st.taskOn); set('taskEvery', st.taskEvery); set('taskTime', st.taskTime); set('taskRadius', st.taskRadius); set('taskPhoto', st.taskPhoto); set('seekTasks', st.seekTasks); set('seenTrail', st.seenTrail); set('outAlert', st.outAlert); set('beepUses', st.beepUses); set('beepSec', st.beepSec);
   if (Array.isArray(st.taskSpots)) taskSpots = st.taskSpots.map(t => ({ ...t })); syncTaskUi(); renderSpots();
   set('endMode', st.endMode); set('roleMode', st.roleMode);
   if (Array.isArray(st.pick)) pick = st.pick.slice();
@@ -830,7 +858,7 @@ const headMin = () => clampNum('head', 0, 900, 120)/60;   // typed in seconds, k
 const outLimitVal = () => clampNum('outLimit', 0, 600, 30);
 const taskSettings = () => ({ taskOn: $('taskOn').value, taskEvery: clampNum('taskEvery', 30, 3600, 300), taskTime: clampNum('taskTime', 30, 3600, 300),
   taskRadius: clampNum('taskRadius', 10, 200, 30), taskPhoto: $('taskPhoto').value, seekTasks: clampNum('seekTasks', 0, 20, 1), taskSpots: taskSpots.map(t => ({ ...t })) });
-const extraSettings = () => ({ ...taskSettings(), seenTrail: clampNum('seenTrail', 0, 3600, 120), shrinkMode: $('shrinkMode').value, shrinkSteps: clampNum('shrinkSteps', 1, 30, 9), statsFor: $('statsFor').value, chat: $('chatOn').value });
+const extraSettings = () => ({ ...taskSettings(), outAlert: $('outAlert').value, beepUses: clampNum('beepUses', 0, 20, 1), beepSec: clampNum('beepSec', 1, 120, 10), seenTrail: clampNum('seenTrail', 0, 3600, 120), shrinkMode: $('shrinkMode').value, shrinkSteps: clampNum('shrinkSteps', 1, 30, 9), statsFor: $('statsFor').value, chat: $('chatOn').value });
 const syncShrinkUi = () => { const st = $('shrinkMode').value!=='smooth'; $('shrinkStepsBox').style.display = st ? '' : 'none';
   $('shrinkHelp').textContent = st ? 'Raja pysyy paikallaan ja sulkeutuu näin monessa vaiheessa tasaisin välein. Loppualue saavutetaan, kun 90 % pelistä on kulunut.' : 'Raja pienenee koko ajan tasaisesti ja on loppualueen kokoinen, kun 90 % pelistä on kulunut.'; };
 const radarSettings = () => ({ radarUses: clampNum('radarUses', 0, 20, 2), radarSec: clampNum('radarSec', 1, 600, 20), radarTrail: clampNum('radarTrail', 0, 600, 60) });
@@ -862,7 +890,7 @@ function renderPick(){
 $('players').addEventListener('pointerdown', e => { const b = e.target.closest('.rolebtn[data-id]'); if (b && isHost() && !running()) { e.preventDefault(); togglePick(b.dataset.id); } });
 function togglePick(id){ pick = pick.includes(id) ? pick.filter(x => x!==id) : [...pick, id]; publishLobby(false); render(); renderPick(); }
 const revealSettings = () => { const sec = clampNum('pingEvery', 0, 3600, 180); return { pingEvery: sec ? Math.max(10, sec)/60 : 0, liveSec:clampNum('pingMode', 0, 600, 0) }; };
-['dur','head','mode','pingEvery','pingMode','outLimit','seekers','radarUses','radarSec','radarTrail','shrinkMode','shrinkSteps','statsFor','chatOn','taskOn','taskEvery','taskTime','taskRadius','taskPhoto','seekTasks','seenTrail'].forEach(id => $(id).addEventListener('change', () => publishLobby(false)));
+['dur','head','mode','pingEvery','pingMode','outLimit','seekers','radarUses','radarSec','radarTrail','shrinkMode','shrinkSteps','statsFor','chatOn','taskOn','taskEvery','taskTime','taskRadius','taskPhoto','seekTasks','seenTrail','outAlert','beepUses','beepSec'].forEach(id => $(id).addEventListener('change', () => publishLobby(false)));
 $('dur').addEventListener('change', () => { $('dur').value = durMin(); });
 $('shrinkMode').addEventListener('change', syncShrinkUi);
 $('taskOn').addEventListener('change', () => { syncTaskUi(); drawSpots(); });
@@ -995,6 +1023,7 @@ function setState(s){
     pings = []; radarTrail = []; lastPingIdx = -1; lastWarnIdx = -1; buildEditor();
     lastSeen.clear(); catches.clear(); tasksDone.clear(); taskImgs.clear();
     try { myTasks = new Set(JSON.parse(store.get(taskKey()) || '[]')); seekTasksUsed = +store.get(taskKey()+'_s') || 0; } catch { myTasks = new Set(); seekTasksUsed = 0; } distAnchor = null; myDist = s.phase==='running' ? (+store.get(distKey()) || 0) : (s.phase==='ended' ? myDist : 0);
+    beepUsed = +store.get(beepKey()) || 0;
     try { const r = JSON.parse(store.get(radarKey()) || '{}'); radarUsed = r.used|0; radarUntil = +r.until || 0; } catch { radarUsed = 0; radarUntil = 0; }
   }
   drawZone(); tick();
@@ -1016,6 +1045,9 @@ function onEvent(e){
     $('tagText').textContent = name+' sanoo ottaneensa sinut kiinni'+(d!==null ? ' ('+fmtDist(d)+' päässä)' : '')+'. '
       + (d!==null ? 'Jos et vastaa, kiinniotto hyväksytään '+CONFIRM_S+' sekunnissa.' : 'Sijaintisi ei ole juuri nyt tarkka, joten vastaa itse. Ilman vastausta kiinniotto hylätään.');
     $('tagModal').style.display='flex'; buzz([300,100,300]);
+  } else if (e.type==='beep' && e.target===myId && running() && roleOf(myId)==='runner') {
+    const sec = Math.min(120, Math.max(1, Number(e.sec)||10));
+    alarm(sec); toast('Etsijä laittoi puhelimesi piippaamaan '+sec+' s!');
   } else if (e.type==='taskreq') {
     if (isHost() && running() && typeof e.text==='string' && typeof e.lat==='number' && !(state.tasks||[]).some(t => t.id===e.id)) {
       const now = Date.now();
@@ -1052,6 +1084,20 @@ function answerTag(yes, timeout){
   else pub('ev', { type:'deny', by:pendingTag.by, target:myId, timeout:!!timeout, t:Date.now() });
   pendingTag = null; tick();
 }
+// Seeker's beeper: the nearest runner's phone beeps loudly. Hidden runners' positions still reach every phone, so the seeker's phone can pick the nearest.
+function nearestRunner(){
+  if (!myPos) return null; let best = null, bd = Infinity;
+  for (const [id,p] of players) { if (id===myId || roleOf(id)!=='runner' || Date.now()-p.t > 120000) continue; const d = dist(myPos, p); if (d < bd) { bd = d; best = id; } }
+  return best;
+}
+$('beepBtn').addEventListener('click', () => {
+  const now = Date.now();
+  if (!running() || roleOf(myId)!=='seeker' || beepUsed >= (state.beepUses|0)) return;
+  const target = nearestRunner(); if (!target) return toast('Pakenijoita ei löytynyt.');
+  beepUsed++; store.set(beepKey(), String(beepUsed));
+  pub('ev', { type:'beep', by:myId, target, sec: state.beepSec||10, t:now });
+  toast('Lähimmän pakenijan puhelin piippaa nyt '+(state.beepSec||10)+' s. Kuuntele!'); buzz(150); tick();
+});
 $('radarBtn').addEventListener('click', () => {
   const now = Date.now();
   if (!running() || roleOf(myId)!=='runner' || radarUntil > now || radarUsed >= (state.radarUses|0)) return;
@@ -1169,6 +1215,9 @@ function tick(){
   $('setup').style.display = isHost() && !running() ? 'block' : 'none';
   $('hud').style.display = running() ? 'flex' : 'none';
   $('tagBtn').style.display = running() && myRole==='seeker' && now >= times().t0 ? 'block' : 'none';
+  const beepOn = running() && myRole==='seeker' && now >= times().t0 && (state.beepUses|0) > 0;
+  $('beepBtn').style.display = beepOn ? 'flex' : 'none';
+  if (beepOn) { const left = (state.beepUses|0) - beepUsed; $('beepBtn').disabled = left <= 0; $('beepTxt').textContent = left > 0 ? 'Piippaa lähin · '+left+' jäljellä' : 'Piippari käytetty'; }
   const radarOn = running() && myRole==='runner' && now >= times().t0 && (state.radarUses|0) > 0;
   $('radarBtn').style.display = radarOn ? 'flex' : 'none';
   if (radarOn) {
@@ -1209,7 +1258,8 @@ function tick(){
     }
     // Outside the border: a runner shows on the seekers' maps at once, and is out of the game after outLimit seconds.
     if (myPos && myRole!=='out' && now >= t0 && !insideZone(myPos, state.zone.type ? state.zone : { type:'circle', ...state.zone }, cur, cur.k)) {
-      if (!outSince) { outSince = now; buzz([500,200,500]); send(); }
+      if (!outSince) { outSince = now; send(); }
+      if (now - lastOutAlarm >= 4000) { lastOutAlarm = now; outAlarm(); }
       const limit = (state.outLimit ?? 30) * 1000, left = limit - (now-outSince);
       if (myRole==='runner' && limit > 0 && left <= 0) {
         caught = true; outSince = 0; send(); showAlert('');
