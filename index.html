@@ -83,6 +83,10 @@ input:focus,select:focus,button:focus-visible{outline:3px solid var(--acc);outli
 #tagBtn{border-radius:18px;box-shadow:0 0 0 5px #ff4d4d33,0 0 24px #ff4d4d66}
 #setup>.lt-title{display:flex;align-items:center;gap:8px;font-weight:800;letter-spacing:.2em;font-size:12px;color:#7fd8ad;margin:4px 2px 10px}
 #setup>.lt-title .lt-grow{flex:1}
+.lt-tabs{display:flex;gap:4px;background:#06150f;border:1px solid #3fffa033;border-radius:16px;padding:4px;margin-bottom:10px}
+.lt-tabs button{flex:1;min-height:46px;padding:0;border:0;border-radius:12px;background:transparent;color:#7fd8ad;display:flex;align-items:center;justify-content:center}
+.lt-tabs button.on{background:#3fffa0;color:#04140d;box-shadow:0 0 14px #3fffa066}
+#setup .lt-card.lt-hid{display:none}
 .lt-card{background:#0b2a1f;border:1px solid #3fffa033;border-radius:18px;padding:12px;margin-bottom:10px}
 .lt-ch{display:flex;align-items:center;gap:8px;font-weight:800;font-size:12px;letter-spacing:.18em;color:#7fd8ad;margin-bottom:10px;text-transform:uppercase}
 .lt-ch svg{color:#3fffa0}
@@ -374,6 +378,21 @@ const ICONS = {
 };
 const icon = (n,sz=24,w=2) => `<svg viewBox="0 0 24 24" width="${sz}" height="${sz}" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n]}</svg>`;
 document.querySelectorAll('[data-i]').forEach(e => e.insertAdjacentHTML('afterbegin', icon(e.dataset.i, +e.dataset.s||24, +e.dataset.w||2)));
+
+// Asetusvälilehdet: symbolirivi, napautus näyttää vain sen aiheen
+(() => {
+  const cards = [...document.querySelectorAll('#setup .lt-card')];
+  const bar = document.createElement('div'); bar.className = 'lt-tabs'; bar.setAttribute('role', 'tablist');
+  cards.forEach((c, i) => {
+    const h = c.querySelector('.lt-ch'), b = document.createElement('button');
+    b.type = 'button'; b.setAttribute('role', 'tab'); b.title = h.textContent.trim(); b.setAttribute('aria-label', b.title);
+    b.innerHTML = icon(h.querySelector('span[data-i]').dataset.i, 24, 2.2);
+    b.onclick = () => show(i); bar.appendChild(b);
+  });
+  const show = i => { let t = +localStorage.hp_tab || 0; if (i != null) t = i; if (!cards[t]) t = 0; localStorage.hp_tab = t;
+    cards.forEach((c, j) => c.classList.toggle('lt-hid', j !== t)); [...bar.children].forEach((b, j) => { b.classList.toggle('on', j === t); b.setAttribute('aria-selected', j === t); }); };
+  document.querySelector('#setup>.lt-title').after(bar); show();
+})();
 let afterName = null;
 function showMe(){
   const n = ($('name').value||'').trim();
