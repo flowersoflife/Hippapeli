@@ -234,7 +234,7 @@ span.rolebtn{display:inline-flex;align-items:center}
 <div class="lt-sheet" id="joinSheet"><div>
   <div class="lt-grab"></div>
   <div class="lt-ico" data-i="key" data-s="34"></div>
-  <div class="lt-row"><input id="code" maxlength="6" autocapitalize="characters" autocomplete="off" placeholder="• • • •" aria-label="Pelin koodi"><button class="lt-go" id="join" aria-label="Liity" data-i="enter" data-s="30" data-w="2.6"></button></div>
+  <div class="lt-row"><input id="code" maxlength="10" autocapitalize="characters" autocomplete="off" placeholder="• • • • • • • •" aria-label="Pelin koodi"><button class="lt-go" id="join" aria-label="Liity" data-i="enter" data-s="30" data-w="2.6"></button></div>
 </div></div>
 <div class="lt-sheet" id="helpSheet"><div class="lt-help">
   <div class="lt-grab"></div>
@@ -419,7 +419,7 @@ span.rolebtn{display:inline-flex;align-items:center}
 <script>
 {
 const BROKERS = ['wss://broker.hivemq.com:8884/mqtt', 'wss://broker.emqx.io:8084/mqtt'];
-const PREFIX = 'hippapeli-test/v3/';
+const PREFIX = 'hippapeli/v4/';   // v4: topic name hashed from the game code, every message encrypted with a key from the code
 const STALE_MS = 30000, SEND_EVERY_MS = 4000, TAG_RANGE_M = 25, CONFIRM_S = 10;
 // Shrink schedule: at fraction f of play time the zone slides (over 60 s) down to area fraction a.
 // Shrinking, Fortnite-style: the border holds still, then closes fairly fast. Every 10 % of the play time
@@ -589,7 +589,7 @@ function outAlarm(){ const m = (state && state.outAlert) || 'vibrate'; if (m==='
 let beepUsed = 0, lastOutAlarm = 0;
 const beepKey = () => 'hp_beep_'+code+'_'+(state ? state.startAt : 0);
 const buzz = p => { try { navigator.vibrate && navigator.vibrate(p) } catch {} };
-const newCode = () => { const a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s=''; for(let i=0;i<4;i++) s+=a[Math.floor(Math.random()*a.length)]; return s; };
+const newCode = () => { const a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s=''; const r = crypto.getRandomValues(new Uint8Array(8)); for (const x of r) s += a[x % a.length]; return s; };   // 8 characters, about 40 bits
 const colorFor = id => { let h=0; for(const c of id) h=(h*31+c.charCodeAt(0))>>>0; return COLORS[h%COLORS.length]; };
 const rad = x => x*Math.PI/180;
 function dist(a,b){ const R=6371000, dLat=rad(b.lat-a.lat), dLng=rad(b.lng-a.lng);
@@ -739,7 +739,9 @@ function start(){
   history.replaceState(null,'','#'+code);
   $('gcode').textContent = code;
   $('lobby').style.display='none'; $('game').style.display='flex';
-  initMap(); startGps(); connect(0); keepAwake(); tick();
+  initMap(); startGps(); keepAwake(); tick();
+  setStatus('Yhdistetään…');
+  prepareCrypto(code).then(() => connect(0)).catch(() => setStatus('Salaus ei toimi tässä selaimessa'));
 }
 
 function initMap(){
@@ -1033,8 +1035,37 @@ function showHint(t){ const h=$('hint'); h.textContent=t; h.style.display = t ? 
 function showAlert(t){ const h=$('alert'); if (h.textContent!==t) h.textContent=t; h.style.display = t ? 'block' : 'none'; }
 
 // ---------- network ----------
-const topic = s => PREFIX+code+'/'+s;
-function pub(sub, obj, retain){ if (client && client.connected) client.publish(topic(sub), obj===null?'':JSON.stringify(obj), { retain:!!retain, qos:0 }); }
+// ---------- privacy: the public broker only ever sees a hashed topic and encrypted payloads ----------
+// Key: PBKDF2(game code) -> AES-GCM 256. Topic: SHA-256 of the code, so the code itself never appears on the broker.
+let aesKey = null, topicId = '';
+const b64 = u8 => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i+0x8000)); return btoa(s); };
+const unb64 = t => Uint8Array.from(atob(t), c => c.charCodeAt(0));
+async function prepareCrypto(c){
+  const enc = new TextEncoder();
+  const h = new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode('hippapeli-topic:'+c)));
+  topicId = [...h.slice(0, 12)].map(x => x.toString(16).padStart(2, '0')).join('');
+  const base = await crypto.subtle.importKey('raw', enc.encode(c), 'PBKDF2', false, ['deriveKey']);
+  aesKey = await crypto.subtle.deriveKey({ name:'PBKDF2', salt: enc.encode('hippapeli-v4-salt'), iterations: 150000, hash:'SHA-256' }, base, { name:'AES-GCM', length:256 }, false, ['encrypt','decrypt']);
+}
+async function seal(obj){
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name:'AES-GCM', iv }, aesKey, new TextEncoder().encode(JSON.stringify(obj))));
+  const out = new Uint8Array(12 + ct.length); out.set(iv); out.set(ct, 12); return b64(out);
+}
+async function open_(txt){
+  const raw = unb64(txt);
+  const pt = await crypto.subtle.decrypt({ name:'AES-GCM', iv: raw.slice(0, 12) }, aesKey, raw.slice(12));
+  return JSON.parse(new TextDecoder().decode(pt));
+}
+const topic = s => PREFIX+topicId+'/'+s;
+let pubChain = Promise.resolve();   // keeps messages in the order they were sent
+function pub(sub, obj, retain){
+  if (!client || !client.connected || !aesKey) return;
+  const t = topic(sub), c = client;
+  if (obj===null) { c.publish(t, '', { retain:!!retain, qos:0 }); return; }
+  pubChain = pubChain.then(() => seal(obj)).then(p => { if (c.connected) c.publish(t, p, { retain:!!retain, qos:0 }); }).catch(() => {});
+}
+let rxChain = Promise.resolve();
 
 function connect(i){
   const url = BROKERS[i % BROKERS.length];
@@ -1053,8 +1084,18 @@ function connect(i){
     if (isHost()) { if (state && state.phase!=='lobby') pub('state', state, true); else publishLobby(false); }
   });
   client.on('message', (t, buf) => {
-    const s = buf.toString(), sub = t.slice((PREFIX+code+'/').length);
-    let d = null; if (s) { try { d = JSON.parse(s) } catch { return; } }
+    const s = buf.toString(), sub = t.slice((PREFIX+topicId+'/').length);
+    rxChain = rxChain.then(async () => {   // decrypted one at a time, in arrival order
+      let d = null; if (s) { try { d = await open_(s); } catch { return; } }   // wrong key or tampered: ignored
+      onMessage(sub, d);
+    });
+  });
+  client.on('reconnect', () => setStatus('Yhdistetään uudelleen…'));
+  client.on('offline', () => setStatus('Ei yhteyttä'));
+  setTimeout(() => { if (!ok && client) { client.end(true); connect(i+1); } }, 10000);
+}
+function onMessage(sub, d){
+  {
     if (sub==='state') { if (d && d.zone && Array.isArray(d.seekers)) onState(d); return; }
     if (sub==='ev') { if (d) onEvent(d); return; }
     const id = sub.split('/')[1];
@@ -1063,10 +1104,7 @@ function connect(i){
     if (typeof d.lat!=='number' || typeof d.lng!=='number') return;
     upsert(id, { name:String(d.name||'?').slice(0,16), lat:d.lat, lng:d.lng, acc:Number(d.acc)||0,
       t:Math.min(Number(d.t)||Date.now(), Date.now()), rx:Date.now(), caught:!!d.caught, out:!!d.out, m:Math.max(0, Number(d.m)||0) });
-  });
-  client.on('reconnect', () => setStatus('Yhdistetään uudelleen…'));
-  client.on('offline', () => setStatus('Ei yhteyttä'));
-  setTimeout(() => { if (!ok && client) { client.end(true); connect(i+1); } }, 10000);
+  }
 }
 
 function send(){
