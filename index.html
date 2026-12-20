@@ -147,6 +147,8 @@ label{display:block;font-weight:600;margin:14px 0 6px}
 .btns{display:flex;gap:8px;flex-wrap:wrap}
 .btns button{flex:1}
 #tagBtn{display:none;width:100%;min-height:60px;font-size:22px;margin-bottom:8px}
+#radarBtn{display:none;width:100%;min-height:54px;font-size:18px;margin-bottom:8px;background:#3fa7ff;color:#06223a;border-radius:18px;align-items:center;justify-content:center;gap:8px}
+#radarBtn:disabled{opacity:.55}
 .lbl{background:#1b1b1b;color:#fff;border:0;border-radius:8px;font-weight:700;padding:2px 6px;box-shadow:none}
 .lbl::before{display:none}
 .rolebtn{min-height:34px;padding:0 10px;border-radius:999px;font-size:13px;font-weight:800;border:0;flex:none}
@@ -226,6 +228,7 @@ span.rolebtn{display:inline-flex;align-items:center}
     <div id="alert"></div>
     <div id="hint"></div>
     <button id="tagBtn" class="red"><span data-i="hand" data-s="28" data-w="2.4"></span>Kiinni!</button>
+    <button id="radarBtn"><span data-i="eye" data-s="24" data-w="2.4"></span><span id="radarTxt">Näytä etsijät</span></button>
     <div id="setup">
       <div class="lt-title"><span data-i="gear" data-s="16"></span>PELIN ASETUKSET<span class="lt-grow"></span><span data-i="crown" data-s="16" title="Vain pelinjohtaja näkee nämä"></span></div>
 
@@ -259,6 +262,13 @@ span.rolebtn{display:inline-flex;align-items:center}
         <small>0 = ei koskaan</small>
         <div class="lt-line"><label class="lt-l" for="pingMode"><span data-i="live" data-s="18"></span>Live</label><div class="lt-step" data-step="5"><input id="pingMode" type="number" inputmode="numeric" min="0" max="600" step="1" value="0"><span class="lt-unit">s</span></div></div>
         <small style="display:block;opacity:.8;margin:-2px 0 6px">Live 0 = vain sen hetken sijainti. Muuten etsijät näkevät pakenijat livenä näin monta sekuntia.</small>
+      </div>
+
+      <div class="lt-card">
+        <div class="lt-ch"><span data-i="eye" data-s="18"></span>Pakenijan tehoste: etsijätutka</div>
+        <div class="lt-line"><label class="lt-l" for="radarUses"><span data-i="repeat" data-s="18"></span>Kertoja</label><div class="lt-step" data-step="1"><input id="radarUses" type="number" inputmode="numeric" min="0" max="20" step="1" value="2"><span class="lt-unit">krt</span></div></div>
+        <div class="lt-line"><label class="lt-l" for="radarSec"><span data-i="clock" data-s="18"></span>Kesto</label><div class="lt-step" data-step="5"><input id="radarSec" type="number" inputmode="numeric" min="1" max="600" step="1" value="20"><span class="lt-unit">s</span></div></div>
+        <small>Jokainen pakenija voi pelin aikana näin monta kertaa painaa nappia ja nähdä etsijöiden sijainnin näin monta sekuntia. 0 kertaa = ei käytössä.</small>
       </div>
 
       <div class="lt-card">
@@ -408,6 +418,8 @@ let state = null;                 // shared game state, published (retained) by 
 let draft = null;                 // host's zone while setting up
 let pings = [];                   // seeker view: runner positions captured at the last reveal
 let pendingTag = null, endShownFor = -1;
+let radarUsed = 0, radarUntil = 0;   // runner's seeker-radar power-up, per game
+const radarKey = () => 'hp_radar_'+code+'_'+(state ? state.startAt : 0);
 const players = new Map();        // id -> {name, lat, lng, acc, t, caught, out, marker, circle}
 let zoneLayer = null, nextLayer = null, maskLayer = null, pingLayer = null;
 
@@ -569,7 +581,7 @@ function restoreSetup(st){
   const set = (id, v) => { if (v === undefined || v === null || !$(id)) return; $(id).value = v; $(id).dispatchEvent(new Event('lt-sync')); };
   set('dur', st.dur); if (st.head !== undefined) set('head', Math.round(st.head*60)); set('mode', st.mode);
   if (st.pingEvery !== undefined) set('pingEvery', Math.round(st.pingEvery*60));
-  set('pingMode', st.liveSec); set('outLimit', st.outLimit);
+  set('pingMode', st.liveSec); set('outLimit', st.outLimit); set('radarUses', st.radarUses); set('radarSec', st.radarSec);
   set('endMode', st.endMode); set('roleMode', st.roleMode);
   if (Array.isArray(st.pick)) pick = st.pick.slice();
   if ($('seekersBox')) syncRoleUi();
@@ -593,7 +605,7 @@ function ensureDraft(){
 function publishLobby(rebuild){
   if (!isHost() || !draft) return;
   const s = { phase:'lobby', host:myId, zone:draft, ...endSettings(),
-    dur:durMin(), head:headMin(), mode:$('mode').value, ...revealSettings(), outLimit:outLimitVal(), ...roleSettings(), seekers:[], startAt:0 };
+    dur:durMin(), head:headMin(), mode:$('mode').value, ...revealSettings(), outLimit:outLimitVal(), ...roleSettings(), ...radarSettings(), seekers:[], startAt:0 };
   setState(s); pub('state', s, true);
   if (rebuild !== false) buildEditor();
 }
@@ -684,6 +696,7 @@ const clampNum = (id, lo, hi, dflt) => { const v = Math.round(+$(id).value); ret
 const durMin = () => clampNum('dur', 1, 600, 30);
 const headMin = () => clampNum('head', 0, 900, 120)/60;   // typed in seconds, kept in minutes
 const outLimitVal = () => clampNum('outLimit', 0, 600, 30);
+const radarSettings = () => ({ radarUses: clampNum('radarUses', 0, 20, 2), radarSec: clampNum('radarSec', 1, 600, 20) });
 // Roles: drawn at random, or picked by the host in the lobby (pick = ids of chosen seekers).
 let pick = [];
 const pickMode = () => $('roleMode').value==='pick';
@@ -712,7 +725,7 @@ function renderPick(){
 $('players').addEventListener('pointerdown', e => { const b = e.target.closest('.rolebtn[data-id]'); if (b && isHost() && !running()) { e.preventDefault(); togglePick(b.dataset.id); } });
 function togglePick(id){ pick = pick.includes(id) ? pick.filter(x => x!==id) : [...pick, id]; publishLobby(false); render(); renderPick(); }
 const revealSettings = () => { const sec = clampNum('pingEvery', 0, 3600, 180); return { pingEvery: sec ? Math.max(10, sec)/60 : 0, liveSec:clampNum('pingMode', 0, 600, 0) }; };
-['dur','head','mode','pingEvery','pingMode','outLimit','seekers'].forEach(id => $(id).addEventListener('change', () => publishLobby(false)));
+['dur','head','mode','pingEvery','pingMode','outLimit','seekers','radarUses','radarSec'].forEach(id => $(id).addEventListener('change', () => publishLobby(false)));
 $('dur').addEventListener('change', () => { $('dur').value = durMin(); });
 $('outLimit').addEventListener('change', () => { $('outLimit').value = outLimitVal(); });
 $('head').addEventListener('change', () => { $('head').value = clampNum('head', 0, 900, 120); });
@@ -742,7 +755,7 @@ $('startBtn').addEventListener('click', () => {
   const es = endSettings();
   if (es.endMode==='custom' && !inPoly(es.endC, zonePts(draft))) return toast('Siirrä loppualue pelialueen sisälle.');
   const s = { phase:'running', host:myId, zone:draft, ...es, endC: es.endMode==='custom' ? es.endC : pickEnd(draft),
-    dur:durMin(), head:headMin(), mode:$('mode').value, ...revealSettings(), outLimit:outLimitVal(), ...roleSettings(), seekers, startAt:Date.now()+2000 };
+    dur:durMin(), head:headMin(), mode:$('mode').value, ...revealSettings(), outLimit:outLimitVal(), ...roleSettings(), ...radarSettings(), seekers, startAt:Date.now()+2000 };
   caught = false; send();
   setState(s); pub('state', s, true); buildEditor();
 });
@@ -831,7 +844,10 @@ function setState(s){
   if (s.phase==='lobby' && !isHost()) draft = null;
   if (isHost() && !setupRestored) { setupRestored = true; restoreSetup(s); }
   if (s.phase==='lobby' && isHost() && !draft) { draft = s.zone.type ? s.zone : { type:'circle', ...s.zone }; shapeOf.start = draft.type==='circle' ? 'circle' : shapeOf.start==='square' ? 'square' : 'poly'; }
-  if (!prev || prev.phase!==s.phase || prev.startAt!==s.startAt) { pings = []; lastPingIdx = -1; lastWarnIdx = -1; buildEditor(); }
+  if (!prev || prev.phase!==s.phase || prev.startAt!==s.startAt) {
+    pings = []; lastPingIdx = -1; lastWarnIdx = -1; buildEditor();
+    try { const r = JSON.parse(store.get(radarKey()) || '{}'); radarUsed = r.used|0; radarUntil = +r.until || 0; } catch { radarUsed = 0; radarUntil = 0; }
+  }
   drawZone(); tick();
 }
 
@@ -855,6 +871,8 @@ function onEvent(e){
     const p = players.get(e.target), by = players.get(e.by);
     if (e.by===myId) toast('Otit kiinni: '+(p?p.name:'pakenija')+'!');
     else if (e.target!==myId) toast((by?by.name:'Etsijä')+' otti kiinni: '+(p?p.name:'pakenija'));
+  } else if (e.type==='radar' && e.by!==myId && roleOf(myId)==='seeker') {
+    toast('Pakenija käytti etsijätutkaa: sijaintisi näkyy hetken pakenijoille!'); buzz([100,60,100]);
   } else if (e.type==='outzone' && e.target!==myId) {
     const p = players.get(e.target); toast((p?p.name:'Pakenija')+' putosi pelistä: oli liian kauan rajan ulkopuolella.');
   } else if (e.type==='deny' && e.by===myId) {
@@ -869,6 +887,14 @@ function answerTag(yes, timeout){
   else pub('ev', { type:'deny', by:pendingTag.by, target:myId, timeout:!!timeout, t:Date.now() });
   pendingTag = null; tick();
 }
+$('radarBtn').addEventListener('click', () => {
+  const now = Date.now();
+  if (!running() || roleOf(myId)!=='runner' || radarUntil > now || radarUsed >= (state.radarUses|0)) return;
+  radarUsed++; radarUntil = now + (state.radarSec||20)*1000;
+  store.set(radarKey(), JSON.stringify({ used:radarUsed, until:radarUntil }));
+  pub('ev', { type:'radar', by:myId, t:now });
+  toast('Etsijät näkyvät kartalla '+(state.radarSec||20)+' s.'); buzz(150); tick();
+});
 $('tagYes').addEventListener('click', () => answerTag(true));
 $('tagNo').addEventListener('click', () => answerTag(false));
 
@@ -934,6 +960,7 @@ function canSee(id){
   if (me==='lobby' || me==='out' || (state && state.phase==='ended')) return true;
   if (them==='out') return false;
   if (me==='seeker') return them==='seeker' || (them==='runner' && !!p && (p.out || liveReveal(Date.now()) > 0));
+  if (them==='seeker') return radarUntil > Date.now();   // runner's radar power-up
   return them==='runner';
 }
 function applyVisibility(id){
@@ -973,6 +1000,13 @@ function tick(){
   $('setup').style.display = isHost() && !running() ? 'block' : 'none';
   $('hud').style.display = running() ? 'flex' : 'none';
   $('tagBtn').style.display = running() && myRole==='seeker' && now >= times().t0 ? 'block' : 'none';
+  const radarOn = running() && myRole==='runner' && now >= times().t0 && (state.radarUses|0) > 0;
+  $('radarBtn').style.display = radarOn ? 'flex' : 'none';
+  if (radarOn) {
+    const left = (state.radarUses|0) - radarUsed, active = radarUntil > now;
+    $('radarBtn').disabled = active || left <= 0;
+    $('radarTxt').textContent = active ? 'Etsijät näkyvissä '+mmss(radarUntil-now) : left > 0 ? 'Näytä etsijät · '+left+' jäljellä' : 'Etsijätutka käytetty';
+  }
   if (pendingTag && now - pendingTag.at > CONFIRM_S*1000) answerTag(pendingTag.verified, !pendingTag.verified); // only a distance-checked tag goes through unanswered
 
   if (running()) {
