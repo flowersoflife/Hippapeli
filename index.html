@@ -172,6 +172,10 @@ span.rolebtn{display:inline-flex;align-items:center}
 .modal h2{margin:0 0 8px;font-size:26px;line-height:1.1}
 .modal .btns{margin-top:16px}
 #drawer,#chatBox{display:none;background:#0b2a1f;border:1px solid #3fffa033;border-radius:18px;padding:10px;margin-bottom:8px}
+#mySet .lt-line{margin:6px 0}
+.mapChips{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:4px 0 10px}
+.mapChips button{min-height:44px;border-radius:12px;background:#06150f;border:1px solid #3fffa044;color:#bfe9d4;font-weight:700;font-size:14px;padding:0 4px}
+.mapChips button.on{background:#ffb703;color:#2a1a00;border-color:#ffb703}
 #statsList{list-style:none;margin:0;padding:0}
 #statsList li{display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid #3fffa01a}
 #statsList .sv{font-variant-numeric:tabular-nums;font-weight:800;color:#e9fff4;text-align:right}
@@ -285,6 +289,7 @@ span.rolebtn{display:inline-flex;align-items:center}
         <div class="lt-ch"><span data-i="flag" data-s="18"></span>Loppualue</div>
         <div class="lt-line"><label class="lt-l" for="endMode"><span data-i="flag" data-s="18"></span>Paikka</label><select id="endMode"><option value="random" data-ic="dice">Arvo</option><option value="custom" data-ic="edit">Itse</option></select></div>
         <div class="lt-line" id="endPctBox"><label class="lt-l" for="endPct"><span data-i="size" data-s="18"></span>Koko</label><div class="lt-step" data-step="1"><input id="endPct" type="number" inputmode="numeric" min="1" max="100" step="1" value="5"><span class="lt-unit">%</span></div></div>
+        <div class="lt-line" id="wanderBox"><label class="lt-l" for="wander"><span data-i="run" data-s="18"></span>Liike</label><select id="wander"><option value="still" data-ic="target">Paikallaan</option><option value="move" data-ic="swap">Siirtyy</option></select></div>
         <small id="endHelp"></small>
       </div>
 
@@ -364,8 +369,15 @@ span.rolebtn{display:inline-flex;align-items:center}
       <div class="lt-foot"><button id="centerMe" aria-label="Alue minun kohdalleni" title="Alue minun kohdalleni"><span data-i="locate" data-s="28"></span></button><button id="startBtn"><span data-i="play" data-s="24"></span>ALOITA</button></div>
     </div>
     <div id="drawer">
-      <div class="lt-tabs" id="drawTabs"><button type="button" data-d="players" aria-label="Pelaajat" title="Pelaajat"></button><button type="button" data-d="stats" aria-label="Tilastot" title="Tilastot"></button></div>
+      <div class="lt-tabs" id="drawTabs"><button type="button" data-d="players" aria-label="Pelaajat" title="Pelaajat"></button><button type="button" data-d="stats" aria-label="Tilastot" title="Tilastot"></button><button type="button" data-d="mine" aria-label="Omat asetukset" title="Omat asetukset"></button></div>
       <ul id="statsList"></ul>
+      <div id="mySet" style="display:none">
+        <div style="display:flex;align-items:center;gap:6px;font-weight:700"><span data-i="map" data-s="18"></span>Karttapohja</div>
+        <div class="mapChips" id="mapChips"></div>
+        <div style="display:flex;align-items:center;gap:6px;font-weight:700"><span data-i="compass" data-s="18"></span>Kartan suunta</div>
+        <div class="mapChips" id="rotChips" style="grid-template-columns:1fr 1fr"><button type="button" data-r="north">Pohjoinen ylös</button><button type="button" data-r="heading">Puhelimen suunta</button></div>
+        <small id="rotHelp" style="opacity:.8"></small>
+      </div>
     </div>
     <ul id="players"></ul>
     <div id="chatBox">
@@ -373,7 +385,7 @@ span.rolebtn{display:inline-flex;align-items:center}
       <div class="chatRow"><select id="chatTo" aria-label="Vastaanottaja"></select><input id="chatIn" maxlength="200" placeholder="Viesti…" enterkeyhint="send" autocomplete="off"><button id="chatSend" type="button" aria-label="Lähetä"><span data-i="send" data-s="22"></span></button></div>
     </div>
     <div class="lt-dock">
-      <button id="menuBtn" aria-label="Valikko: pelaajat ja tilastot" title="Pelaajat ja tilastot"><span data-i="menu" data-s="26"></span></button>
+      <button id="menuBtn" aria-label="Valikko: pelaajat, tilastot ja omat asetukset" title="Valikko"><span data-i="menu" data-s="26"></span></button>
       <button id="chatBtn" aria-label="Chat" title="Chat"><span data-i="chat" data-s="24"></span><span class="badgeN" id="chatN"></span></button>
       <button id="center" aria-label="Keskitä" title="Keskitä"><span data-i="locate" data-s="26"></span></button>
       <button id="share" aria-label="Jaa linkki" title="Jaa linkki"><span data-i="share" data-s="26" data-w="2.4"></span></button>
@@ -401,6 +413,7 @@ span.rolebtn{display:inline-flex;align-items:center}
 <div id="toast"></div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/leaflet-rotate@0.6.2/dist/leaflet-rotate.js"></script>
 <script src="https://unpkg.com/mqtt@5.16.1/dist/mqtt.min.js"></script>
 <script>
 {
@@ -464,6 +477,7 @@ const ICONS = {
   share:'<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/>',
   logout:'<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/>',
   minus:'<path d="M5 12h14"/>',
+  compass:'<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>',
   bell:'<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/>',
   task:'<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 12l2 2 4-4"/>',
   camera:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
@@ -638,6 +652,18 @@ function morphPts(st, t){
   if (!r) { r = [ringOf(st.zone), ringOf(st.endZone)]; ringCache.set(st, r); }
   return r[0].map((a,i) => [a[0]+(r[1][i][0]-a[0])*t, a[1]+(r[1][i][1]-a[1])*t]);
 }
+// Moving border: the centre wanders from waypoint to waypoint (one per closing step), so each new zone lies partly outside the last one
+// and the final zone can end up outside the original area.
+function wanderPath(z, endA){
+  const W = $('shrinkMode').value==='smooth' ? 6 : clampNum('shrinkSteps', 1, 30, 9), rk = q => z.r*(1 - q*(1-Math.sqrt(endA)));
+  const pts = [{ lat:z.lat, lng:z.lng }];
+  let bear = Math.random()*2*Math.PI;
+  for (let i = 1; i <= W; i++) {
+    bear += (Math.random()-0.5)*Math.PI*1.2;   // keeps a rough direction, with turns
+    pts.push(offset(pts[i-1], rk((i-1)/W)*(0.3 + 0.35*Math.random()), bear));
+  }
+  return pts;
+}
 function pickEnd(z){ // a random point well inside the zone for it to close in on
   for (let i=0; i<300; i++) {
     const p = offset(z, z.r*0.6*Math.sqrt(Math.random()), Math.random()*2*Math.PI);
@@ -672,7 +698,12 @@ function zoneAt(now){ // current zone and the next target, the same on every pho
       next = { p: to, start: s, idx: i }; break;
     }
   }
-  const centre = q => ({ lat:z.lat+(state.endC.lat-z.lat)*q, lng:z.lng+(state.endC.lng-z.lng)*q });
+  const path = Array.isArray(state.path) && state.path.length > 1 ? state.path : null;
+  const centre = q => {
+    if (!path) return { lat:z.lat+(state.endC.lat-z.lat)*q, lng:z.lng+(state.endC.lng-z.lng)*q };
+    const f = Math.min(1, Math.max(0, q))*(path.length-1), i = Math.min(path.length-2, Math.floor(f)), u = f - i, a = path[i], b = path[i+1];
+    return { lat:a.lat+(b.lat-a.lat)*u, lng:a.lng+(b.lng-a.lng)*u };
+  };
   const custom = state.endMode==='custom' && state.endZone;
   const at = q => custom ? { ...centre(q), k:1, pts: morphPts(state, q) } : { ...centre(q), k: 1 - q*(1-Math.sqrt(minA)) };
   return { cur: at(p), nxt: next ? { ...at(next.p), start: next.start, idx: next.idx } : null };
@@ -712,8 +743,8 @@ function start(){
 
 function initMap(){
   if (map) return;
-  map = L.map('map', { zoomControl:true }).setView([60.17,24.94], 15);
-  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom:19, attribution:'© OpenStreetMap' }).addTo(map);
+  map = L.map('map', { zoomControl:true, rotate:true, rotateControl:false, touchRotate:false, shiftKeyRotate:false, bearing:0 }).setView([60.17,24.94], 15);
+  setBase(store.get('hp_map') || 'osm'); setRot(store.get('hp_rot') || 'north', true);
   map.on('click', e => {
     if (placingTask) { placingTask = false; askTask({ lat:e.latlng.lat, lng:e.latlng.lng }); return; }
     if (canEditZone() && setupTab==='Tehtävät' && $('taskOn').value==='on') { taskSpots.push({ lat:e.latlng.lat, lng:e.latlng.lng, text:'' }); renderSpots(); drawSpots(); publishLobby(false); return; }
@@ -742,7 +773,7 @@ function restoreSetup(st){
   set('shrinkMode', st.shrinkMode); set('shrinkSteps', st.shrinkSteps); set('statsFor', st.statsFor); set('chatOn', st.chat); syncShrinkUi();
   set('taskOn', st.taskOn); set('taskEvery', st.taskEvery); set('taskTime', st.taskTime); set('taskRadius', st.taskRadius); set('taskPhoto', st.taskPhoto); set('seekTasks', st.seekTasks); set('seenTrail', st.seenTrail); set('outAlert', st.outAlert); set('beepUses', st.beepUses); set('beepSec', st.beepSec);
   if (Array.isArray(st.taskSpots)) taskSpots = st.taskSpots.map(t => ({ ...t })); syncTaskUi(); renderSpots();
-  set('endMode', st.endMode); set('roleMode', st.roleMode);
+  set('endMode', st.endMode); set('wander', st.wander); set('roleMode', st.roleMode);
   if (Array.isArray(st.pick)) pick = st.pick.slice();
   if ($('seekersBox')) syncRoleUi();
   if (st.endA) set('endPct', Math.round(st.endA*100));
@@ -775,9 +806,10 @@ function endSettings(){
     if (!endDraft) endDraft = makeShape(shapeOf.end, draft, Math.max(30, Math.round(draft.r*0.3)));
     return { endMode:'custom', endZone:endDraft, endC:{ lat:endDraft.lat, lng:endDraft.lng } };
   }
-  return { endMode:'random', endA: endPctVal()/100, endC:{ lat:draft.lat, lng:draft.lng } };
+  return { endMode:'random', endA: endPctVal()/100, endC:{ lat:draft.lat, lng:draft.lng }, wander: $('wander').value };
 }
 $('endMode').addEventListener('change', () => { editing = customEnd() ? 'end' : 'start'; selPt = -1; publishLobby(true); });
+$('wander').addEventListener('change', () => { publishLobby(false); syncShapeUi(); });
 $('endPct').addEventListener('change', () => { $('endPct').value = endPctVal(); publishLobby(false); });
 for (const b of document.querySelectorAll('#targetBtns button')) b.addEventListener('click', () => { editing = b.dataset.t; selPt = -1; buildEditor(); });
 function fitZone(){ if (map && draft) map.fitBounds(zonePts(draft), { padding:[24,24], maxZoom:18 }); }
@@ -785,8 +817,9 @@ function syncShapeUi(){
   const custom = customEnd(); if (!custom) editing = 'start';
   $('targetBtns').style.display = custom ? 'flex' : 'none';
   for (const b of document.querySelectorAll('#targetBtns button')) b.className = b.dataset.t===editing ? '' : 'ghost';
-  $('endPctBox').style.display = custom ? 'none' : '';
-  $('endHelp').textContent = custom ? 'Loppualue näkyy punaisena katkoviivana. Raja muuttuu pelin aikana aloitusalueen muodosta loppualueen muotoon.'
+  $('endPctBox').style.display = custom ? 'none' : ''; $('wanderBox').style.display = custom ? 'none' : '';
+  $('endHelp').textContent = custom ? 'Loppualue näkyy punaisena katkoviivana. Sen voi siirtää myös aloitusalueen ulkopuolelle. Raja muuttuu ja siirtyy pelin aikana aloitusalueesta loppualueeseen.'
+    : $('wander').value==='move' ? 'Raja pienenee lopuksi tähän kokoon. Joka supistuksessa alue siirtyy uuteen arvottuun paikkaan, osin edellisen ulkopuolelle, ja voi päätyä alkuperäisen alueen ulkopuolelle.'
     : 'Raja pienenee lopuksi tähän kokoon alkuperäisestä pinta-alasta. Paikka arvotaan alueen sisältä.';
   const sh = shapeOf[editing], who = editing==='end' ? 'loppualuetta' : 'aluetta';
   for (const b of document.querySelectorAll('.shapes button')) b.className = b.dataset.shape===sh ? '' : 'ghost';
@@ -921,8 +954,8 @@ $('startBtn').addEventListener('click', () => {
     while (seekers.length < n) seekers.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0]);
   }
   const es = endSettings();
-  if (es.endMode==='custom' && !inPoly(es.endC, zonePts(draft))) return toast('Siirrä loppualue pelialueen sisälle.');
-  const s = { phase:'running', host:myId, zone:draft, ...es, endC: es.endMode==='custom' ? es.endC : pickEnd(draft),
+  const path = es.endMode!=='custom' && es.wander==='move' ? wanderPath(draft, es.endA) : null;
+  const s = { phase:'running', host:myId, zone:draft, ...es, path, endC: es.endMode==='custom' ? es.endC : path ? path[path.length-1] : pickEnd(draft),
     dur:durMin(), head:headMin(), mode:$('mode').value, ...revealSettings(), outLimit:outLimitVal(), ...roleSettings(), ...radarSettings(), ...extraSettings(), tasks:[], seekers, startAt:Date.now()+2000 };
   caught = false; send();
   setState(s); pub('state', s, true); buildEditor();
@@ -1326,6 +1359,34 @@ function render(){
   }
 }
 
+// ---------- player's own map settings (kept on this phone) ----------
+const BASES = {
+  osm:  { n:'Kartta', url:'https://tile.openstreetmap.org/{z}/{x}/{y}.png', o:{ maxZoom:19, attribution:'© OpenStreetMap' } },
+  topo: { n:'Maasto', url:'https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', o:{ maxZoom:17, maxNativeZoom:17, attribution:'© OpenStreetMap, SRTM · © OpenTopoMap (CC-BY-SA)' } },
+  sat:  { n:'Satelliitti', url:'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', o:{ maxZoom:19, maxNativeZoom:18, attribution:'Kuvat © Esri, Maxar, Earthstar Geographics' } },
+  dark: { n:'Tumma', url:'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', o:{ maxZoom:19, subdomains:'abcd', attribution:'© OpenStreetMap © CARTO' } },
+  light:{ n:'Vaalea', url:'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', o:{ maxZoom:19, subdomains:'abcd', attribution:'© OpenStreetMap © CARTO' } },
+  hum:  { n:'Selkeä', url:'https://{s}.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png', o:{ maxZoom:19, attribution:'© OpenStreetMap, HOT' } },
+};
+let baseLayer = null, baseName = 'osm', rotMode = 'north';
+function setBase(n){
+  if (!BASES[n]) n = 'osm'; baseName = n; store.set('hp_map', n);
+  if (map) { if (baseLayer) map.removeLayer(baseLayer); baseLayer = L.tileLayer(BASES[n].url, BASES[n].o).addTo(map); baseLayer.bringToBack(); }
+  for (const b of $('mapChips').children) b.classList.toggle('on', b.dataset.m===n);
+}
+// Heading up: the map turns with the phone's compass (iPhone asks for permission on the tap).
+async function setRot(m, silent){
+  if (m==='heading' && !silent && window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission==='function') {
+    try { if (await DeviceOrientationEvent.requestPermission() !== 'granted') { toast('Kompassin käyttö evättiin.'); m = 'north'; } } catch { m = 'north'; }
+  }
+  rotMode = m; store.set('hp_rot', m);
+  if (map && map.compassBearing) { if (m==='heading') map.compassBearing.enable(); else { map.compassBearing.disable(); map.setBearing(0); } }
+  for (const b of $('rotChips').children) b.classList.toggle('on', b.dataset.r===m);
+  $('rotHelp').textContent = m==='heading' ? 'Kartta kääntyy sen mukaan, mihin suuntaan puhelin osoittaa. Pidä puhelinta vaakatasossa. Jos kartta ei käänny, puhelimessasi ei ehkä ole kompassia.' : 'Pohjoinen on aina ylhäällä.';
+}
+for (const [k, b] of Object.entries(BASES)) { const el = document.createElement('button'); el.type = 'button'; el.dataset.m = k; el.textContent = b.n; el.addEventListener('click', () => setBase(k)); $('mapChips').append(el); }
+for (const b of $('rotChips').children) b.addEventListener('click', () => setRot(b.dataset.r));
+
 // In game the bottom panel stays clean: players, stats and chat open from the dock.
 function canStats(id){
   if (id===myId || !state || state.phase!=='running') return true;
@@ -1335,11 +1396,13 @@ function canStats(id){
 function syncPanels(){
   const inGame = !!state && state.phase!=='lobby', chatOk = !state || state.chat!=='off';
   if (!chatOk) chatOpen = false;
-  $('menuBtn').style.display = inGame ? '' : 'none';
-  $('menuBtn').classList.toggle('on', drawerOpen && inGame);
+  $('menuBtn').classList.toggle('on', drawerOpen);
   $('chatBtn').style.display = chatOk ? '' : 'none';
   $('chatBtn').classList.toggle('on', chatOpen);
-  const showDrawer = inGame && drawerOpen;
+  const showDrawer = drawerOpen;
+  $('mySet').style.display = showDrawer && drawerTab==='mine' ? '' : 'none';
+  $('drawTabs').children[1].style.display = inGame ? '' : 'none';
+  if (!inGame && drawerTab==='stats') drawerTab = 'mine';
   $('drawer').style.display = showDrawer ? 'block' : 'none';
   $('players').style.display = !inGame || (showDrawer && drawerTab==='players') ? '' : 'none';
   $('statsList').style.display = showDrawer && drawerTab==='stats' ? '' : 'none';
@@ -1403,8 +1466,8 @@ function sendChat(){
 $('chatSend').addEventListener('click', sendChat);
 $('chatIn').addEventListener('keydown', e => { if (e.key==='Enter') sendChat(); });
 $('chatBtn').addEventListener('click', () => { chatOpen = !chatOpen; if (chatOpen) drawerOpen = false; syncPanels(); if (chatOpen) { renderChatTo(); renderChat(); } });
-$('menuBtn').addEventListener('click', () => { drawerOpen = !drawerOpen; if (drawerOpen) chatOpen = false; syncPanels(); renderStats(); });
-for (const b of $('drawTabs').children) { b.innerHTML = icon(b.dataset.d==='stats' ? 'chart' : 'users', 22, 2.2); b.addEventListener('click', () => { drawerTab = b.dataset.d; syncPanels(); renderStats(); }); }
+$('menuBtn').addEventListener('click', () => { drawerOpen = !drawerOpen; if (drawerOpen && !(state && state.phase!=='lobby') && drawerTab!=='mine') drawerTab = 'mine'; if (drawerOpen) chatOpen = false; syncPanels(); renderStats(); });
+for (const b of $('drawTabs').children) { b.innerHTML = icon(b.dataset.d==='stats' ? 'chart' : b.dataset.d==='mine' ? 'gear' : 'users', 22, 2.2); b.addEventListener('click', () => { drawerTab = b.dataset.d; syncPanels(); renderStats(); }); }
 
 // ---------- task mode ----------
 let taskSpots = [], spotLayer = null, taskLayer = null, placingTask = false, pendingTaskPos = null, myTasks = new Set(), seekTasksUsed = 0;
@@ -1566,7 +1629,7 @@ $('leave').addEventListener('click', () => {
 });
 
 // Test hook: lets an automated test move the game clock forward on this phone only.
-window.__hp = { get state(){ return state; }, zoneAt, shift(ms){ if (running()) { state = { ...state, startAt: state.startAt - ms }; tick(); } } };
+window.__hp = { get state(){ return state; }, zoneAt, bearing: () => map.getBearing(), map: () => map, shift(ms){ if (running()) { state = { ...state, startAt: state.startAt - ms }; tick(); } } };
 }
 </script>
 </body>
