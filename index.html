@@ -149,6 +149,9 @@ label{display:block;font-weight:600;margin:14px 0 6px}
 #tagBtn{display:none;width:100%;min-height:60px;font-size:22px;margin-bottom:8px}
 .lbl{background:#1b1b1b;color:#fff;border:0;border-radius:8px;font-weight:700;padding:2px 6px;box-shadow:none}
 .lbl::before{display:none}
+.rolebtn{min-height:34px;padding:0 10px;border-radius:999px;font-size:13px;font-weight:800;border:0;flex:none}
+.rolebtn.seek{background:#ff4d4d;color:#fff}.rolebtn.run{background:#3fa7ff;color:#06223a}
+span.rolebtn{display:inline-flex;align-items:center}
 .h-move,.h-pt,.h-mid{border-radius:50%;box-sizing:border-box}
 .h-move{background:#ffb703;border:3px solid #1b1b1b;box-shadow:0 0 0 3px #ffb70355}
 .h-move::after{content:"";position:absolute;inset:9px;border-radius:50%;background:#1b1b1b}
@@ -243,7 +246,10 @@ label{display:block;font-weight:600;margin:14px 0 6px}
 
       <div class="lt-card">
         <div class="lt-ch"><span data-i="search" data-s="18"></span>Etsijät</div>
-        <div class="lt-line"><label class="lt-l" for="seekers"><span data-i="search" data-s="18"></span>Määrä</label><select id="seekers"><option>1</option><option>2</option><option>3</option></select></div>
+        <div class="lt-line"><label class="lt-l" for="roleMode"><span data-i="search" data-s="18"></span>Roolit</label><select id="roleMode"><option value="random" data-ic="dice">Arvo</option><option value="pick" data-ic="edit">Valitse</option></select></div>
+        <div class="lt-line" id="seekersBox"><label class="lt-l" for="seekers"><span data-i="search" data-s="18"></span>Määrä</label><select id="seekers"><option>1</option><option>2</option><option>3</option><option>4</option></select></div>
+        <div id="pickHelp" style="display:none;font-size:13px;opacity:.85;margin:6px 0">Napauta pelaajaa vaihtaaksesi roolin.</div>
+        <div id="pickList" style="display:none;flex-wrap:wrap;gap:8px;margin:4px 0 8px"></div>
         <div class="lt-line"><label class="lt-l" for="mode"><span data-i="hand" data-s="18"></span>Kiinni</label><select id="mode"><option value="classic" data-ic="out">Putoaa</option><option value="infect" data-ic="swap">Etsijäksi</option></select></div>
       </div>
 
@@ -563,7 +569,9 @@ function restoreSetup(st){
   set('dur', st.dur); set('head', st.head); set('mode', st.mode);
   if (st.pingEvery !== undefined) set('pingEvery', Math.round(st.pingEvery*60));
   set('pingMode', st.liveSec); set('outLimit', st.outLimit);
-  set('endMode', st.endMode);
+  set('endMode', st.endMode); set('roleMode', st.roleMode);
+  if (Array.isArray(st.pick)) pick = st.pick.slice();
+  if ($('seekersBox')) syncRoleUi();
   if (st.endA) set('endPct', Math.round(st.endA*100));
   if (st.endMode==='custom' && st.endZone) { endDraft = st.endZone; shapeOf.end = st.endZone.type==='circle' ? 'circle' : 'poly'; }
 }
@@ -584,7 +592,7 @@ function ensureDraft(){
 function publishLobby(rebuild){
   if (!isHost() || !draft) return;
   const s = { phase:'lobby', host:myId, zone:draft, ...endSettings(),
-    dur:durMin(), head:+$('head').value, mode:$('mode').value, ...revealSettings(), outLimit:outLimitVal(), seekers:[], startAt:0 };
+    dur:durMin(), head:+$('head').value, mode:$('mode').value, ...revealSettings(), outLimit:outLimitVal(), ...roleSettings(), seekers:[], startAt:0 };
   setState(s); pub('state', s, true);
   if (rebuild !== false) buildEditor();
 }
@@ -674,6 +682,33 @@ function buildEditor(){
 const clampNum = (id, lo, hi, dflt) => { const v = Math.round(+$(id).value); return Number.isFinite(v) && $(id).value !== '' ? Math.min(hi, Math.max(lo, v)) : dflt; };
 const durMin = () => clampNum('dur', 1, 600, 30);
 const outLimitVal = () => clampNum('outLimit', 0, 600, 30);
+// Roles: drawn at random, or picked by the host in the lobby (pick = ids of chosen seekers).
+let pick = [];
+const pickMode = () => $('roleMode').value==='pick';
+const roleSettings = () => ({ roleMode: pickMode() ? 'pick' : 'random', pick: pickMode() ? pick.slice() : [] });
+$('roleMode').addEventListener('change', () => { if (pickMode() && !pick.length) pick = [myId]; publishLobby(false); syncRoleUi(); render(); });
+function syncRoleUi(){ $('seekersBox').style.display = pickMode() ? 'none' : ''; $('pickHelp').style.display = pickMode() ? '' : 'none'; renderPick(); }
+// Player chips in the settings card; rebuilt only when something on them changes, so a tap is never lost.
+let pickKey = '';
+function renderPick(){
+  const box = $('pickList'), show = isHost() && pickMode() && !running();
+  box.style.display = show ? 'flex' : 'none';
+  if (!show) { pickKey = ''; return; }
+  const list = [...players.entries()].filter(([id,p]) => id===myId || Date.now()-p.t < 60000)
+    .sort((a,b) => a[0]===myId ? -1 : b[0]===myId ? 1 : a[1].name.localeCompare(b[1].name));
+  const key = list.map(([id,p]) => id+':'+p.name+':'+pick.includes(id)).join('|');
+  if (key === pickKey) return; pickKey = key; box.textContent = '';
+  for (const [id,p] of list) {
+    const seek = pick.includes(id), b = document.createElement('button');
+    b.type = 'button'; b.className = 'rolebtn '+(seek ? 'seek' : 'run');
+    b.textContent = (id===myId ? p.name+' (sinä)' : p.name)+' · '+(seek ? 'Etsijä' : 'Pakenija');
+    b.addEventListener('click', () => togglePick(id));
+    box.append(b);
+  }
+}
+// The list is redrawn every second, so the tap is caught on the list itself, on press.
+$('players').addEventListener('pointerdown', e => { const b = e.target.closest('.rolebtn[data-id]'); if (b && isHost() && !running()) { e.preventDefault(); togglePick(b.dataset.id); } });
+function togglePick(id){ pick = pick.includes(id) ? pick.filter(x => x!==id) : [...pick, id]; publishLobby(false); render(); renderPick(); }
 const revealSettings = () => { const sec = clampNum('pingEvery', 0, 3600, 180); return { pingEvery: sec ? Math.max(10, sec)/60 : 0, liveSec:+$('pingMode').value }; };
 ['dur','head','mode','pingEvery','pingMode','outLimit'].forEach(id => $(id).addEventListener('change', () => publishLobby(false)));
 $('dur').addEventListener('change', () => { $('dur').value = durMin(); });
@@ -689,14 +724,20 @@ $('centerMe').addEventListener('click', () => {
 $('startBtn').addEventListener('click', () => {
   if (!draft) return toast('Odota, että sijaintisi löytyy, tai napauta karttaa.');
   const ids = [myId, ...[...players.entries()].filter(([id,p]) => id!==myId && Date.now()-p.t < 60000).map(([id])=>id)];
-  const n = Math.min(+$('seekers').value, ids.length-1);
-  if (n < 1) return toast('Tarvitaan vähintään 2 pelaajaa.');
-  const pool = [...ids], seekers = [];
-  while (seekers.length < n) seekers.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0]);
+  if (ids.length < 2) return toast('Tarvitaan vähintään 2 pelaajaa.');
+  let seekers = [];
+  if (pickMode()) {
+    seekers = pick.filter(id => ids.includes(id));
+    if (!seekers.length) return toast('Valitse ainakin yksi etsijä.');
+    if (seekers.length >= ids.length) return toast('Ainakin yhden pitää olla pakenija.');
+  } else {
+    const n = Math.min(+$('seekers').value, ids.length-1), pool = [...ids];
+    while (seekers.length < n) seekers.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0]);
+  }
   const es = endSettings();
   if (es.endMode==='custom' && !inPoly(es.endC, zonePts(draft))) return toast('Siirrä loppualue pelialueen sisälle.');
   const s = { phase:'running', host:myId, zone:draft, ...es, endC: es.endMode==='custom' ? es.endC : pickEnd(draft),
-    dur:durMin(), head:+$('head').value, mode:$('mode').value, ...revealSettings(), outLimit:outLimitVal(), seekers, startAt:Date.now()+2000 };
+    dur:durMin(), head:+$('head').value, mode:$('mode').value, ...revealSettings(), outLimit:outLimitVal(), ...roleSettings(), seekers, startAt:Date.now()+2000 };
   caught = false; send();
   setState(s); pub('state', s, true); buildEditor();
 });
@@ -987,6 +1028,7 @@ function tick(){
 setInterval(tick, 1000);
 
 function render(){
+  renderPick();
   const ul = $('players'); ul.textContent = '';
   const list = [...players.entries()].filter(([id]) => canSee(id))
     .sort((a,b) => (a[0]===myId?-1:b[0]===myId?1:a[1].name.localeCompare(b[1].name)));
@@ -1000,7 +1042,15 @@ function render(){
     nm.textContent = (me ? p.name+' (sinä)' : p.name) + (state && state.host===id ? ' ★' : '') + (me ? '' : tag);
     const inf = document.createElement('span'); inf.className='pinfo';
     inf.textContent = me ? '±'+p.acc+' m' : (myPos ? fmtDist(dist(myPos,p))+' · ' : '')+ago(p.t);
-    li.append(dot,nm,inf); ul.append(li);
+    li.append(dot,nm,inf);
+    if (state && state.phase==='lobby' && state.roleMode==='pick') {   // planned role, tappable for the host
+      const seek = (isHost() ? pick : state.pick || []).includes(id);
+      const rb = document.createElement(isHost() ? 'button' : 'span');
+      rb.className = 'rolebtn '+(seek ? 'seek' : 'run'); rb.textContent = seek ? 'Etsijä' : 'Pakenija';
+      if (isHost()) { rb.type = 'button'; rb.dataset.id = id; }
+      li.append(rb);
+    }
+    ul.append(li);
   }
   const hidden = [...players.keys()].filter(id => !canSee(id) && roleOf(id)!=='out').length;
   if (!state || state.phase==='lobby') {
