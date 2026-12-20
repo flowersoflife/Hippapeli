@@ -289,7 +289,8 @@ span.rolebtn{display:inline-flex;align-items:center}
         <div class="lt-ch"><span data-i="flag" data-s="18"></span>Loppualue</div>
         <div class="lt-line"><label class="lt-l" for="endMode"><span data-i="flag" data-s="18"></span>Paikka</label><select id="endMode"><option value="random" data-ic="dice">Arvo</option><option value="custom" data-ic="edit">Itse</option></select></div>
         <div class="lt-line" id="endPctBox"><label class="lt-l" for="endPct"><span data-i="size" data-s="18"></span>Koko</label><div class="lt-step" data-step="1"><input id="endPct" type="number" inputmode="numeric" min="1" max="100" step="1" value="5"><span class="lt-unit">%</span></div></div>
-        <div class="lt-line" id="wanderBox"><label class="lt-l" for="wander"><span data-i="run" data-s="18"></span>Liike</label><select id="wander"><option value="still" data-ic="target">Paikallaan</option><option value="move" data-ic="swap">Siirtyy</option></select></div>
+        <div class="lt-line" id="wanderBox"><label class="lt-l" for="wander"><span data-i="run" data-s="18"></span>Liike</label><select id="wander"><option value="still" data-ic="target">Paikallaan</option><option value="move" data-ic="dice">Arvottu</option><option value="pick" data-ic="edit">Itse</option></select></div>
+        <div id="wpBox" style="display:none"><div id="wpList" style="display:flex;flex-direction:column;gap:6px;margin:6px 0"></div></div>
         <small id="endHelp"></small>
       </div>
 
@@ -502,7 +503,7 @@ var setupTab = '';
     b.innerHTML = icon(h.querySelector('span[data-i]').dataset.i, 24, 2.2);
     b.onclick = () => show(i); bar.appendChild(b);
   });
-  const show = i => { let t = +localStorage.hp_tab || 0; if (i != null) t = i; if (!cards[t]) t = 0; localStorage.hp_tab = t; setupTab = cards[t].querySelector('.lt-ch').textContent.trim(); setTimeout(() => { try { drawSpots(); } catch {} });
+  const show = i => { let t = +localStorage.hp_tab || 0; if (i != null) t = i; if (!cards[t]) t = 0; localStorage.hp_tab = t; setupTab = cards[t].querySelector('.lt-ch').textContent.trim(); setTimeout(() => { try { drawSpots(); drawWps(); } catch {} });
     cards.forEach((c, j) => c.classList.toggle('lt-hid', j !== t)); [...bar.children].forEach((b, j) => { b.classList.toggle('on', j === t); b.setAttribute('aria-selected', j === t); }); };
   document.querySelector('#setup>.lt-title').after(bar); show();
 })();
@@ -660,7 +661,7 @@ function wanderPath(z, endA){
   let bear = Math.random()*2*Math.PI;
   for (let i = 1; i <= W; i++) {
     bear += (Math.random()-0.5)*Math.PI*1.2;   // keeps a rough direction, with turns
-    pts.push(offset(pts[i-1], rk((i-1)/W)*(0.3 + 0.35*Math.random()), bear));
+    pts.push(offset(pts[i-1], rk((i-1)/W)*(0.3 + 1.2*Math.random()), bear));   // may jump wholly outside the previous zone
   }
   return pts;
 }
@@ -747,6 +748,7 @@ function initMap(){
   setBase(store.get('hp_map') || 'osm'); setRot(store.get('hp_rot') || 'north', true);
   map.on('click', e => {
     if (placingTask) { placingTask = false; askTask({ lat:e.latlng.lat, lng:e.latlng.lng }); return; }
+    if (canEditZone() && setupTab==='Loppualue' && !customEnd() && $('wander').value==='pick') { wps.push({ lat:e.latlng.lat, lng:e.latlng.lng }); renderWps(); drawWps(); publishLobby(false); return; }
     if (canEditZone() && setupTab==='Tehtävät' && $('taskOn').value==='on') { taskSpots.push({ lat:e.latlng.lat, lng:e.latlng.lng, text:'' }); renderSpots(); drawSpots(); publishLobby(false); return; }
     if (!canEditZone()) return;
     const t = tgt(), at = { lat:e.latlng.lat, lng:e.latlng.lng };
@@ -773,7 +775,7 @@ function restoreSetup(st){
   set('shrinkMode', st.shrinkMode); set('shrinkSteps', st.shrinkSteps); set('statsFor', st.statsFor); set('chatOn', st.chat); syncShrinkUi();
   set('taskOn', st.taskOn); set('taskEvery', st.taskEvery); set('taskTime', st.taskTime); set('taskRadius', st.taskRadius); set('taskPhoto', st.taskPhoto); set('seekTasks', st.seekTasks); set('seenTrail', st.seenTrail); set('outAlert', st.outAlert); set('beepUses', st.beepUses); set('beepSec', st.beepSec);
   if (Array.isArray(st.taskSpots)) taskSpots = st.taskSpots.map(t => ({ ...t })); syncTaskUi(); renderSpots();
-  set('endMode', st.endMode); set('wander', st.wander); set('roleMode', st.roleMode);
+  set('endMode', st.endMode); set('wander', st.wander); if (Array.isArray(st.wps)) { wps = st.wps.map(w => ({ ...w })); renderWps(); } set('roleMode', st.roleMode);
   if (Array.isArray(st.pick)) pick = st.pick.slice();
   if ($('seekersBox')) syncRoleUi();
   if (st.endA) set('endPct', Math.round(st.endA*100));
@@ -806,10 +808,10 @@ function endSettings(){
     if (!endDraft) endDraft = makeShape(shapeOf.end, draft, Math.max(30, Math.round(draft.r*0.3)));
     return { endMode:'custom', endZone:endDraft, endC:{ lat:endDraft.lat, lng:endDraft.lng } };
   }
-  return { endMode:'random', endA: endPctVal()/100, endC:{ lat:draft.lat, lng:draft.lng }, wander: $('wander').value };
+  return { endMode:'random', endA: endPctVal()/100, endC:{ lat:draft.lat, lng:draft.lng }, wander: $('wander').value, wps: wps.map(w => ({ ...w })) };
 }
 $('endMode').addEventListener('change', () => { editing = customEnd() ? 'end' : 'start'; selPt = -1; publishLobby(true); });
-$('wander').addEventListener('change', () => { publishLobby(false); syncShapeUi(); });
+$('wander').addEventListener('change', () => { publishLobby(false); syncShapeUi(); renderWps(); drawWps(); });
 $('endPct').addEventListener('change', () => { $('endPct').value = endPctVal(); publishLobby(false); });
 for (const b of document.querySelectorAll('#targetBtns button')) b.addEventListener('click', () => { editing = b.dataset.t; selPt = -1; buildEditor(); });
 function fitZone(){ if (map && draft) map.fitBounds(zonePts(draft), { padding:[24,24], maxZoom:18 }); }
@@ -818,7 +820,9 @@ function syncShapeUi(){
   $('targetBtns').style.display = custom ? 'flex' : 'none';
   for (const b of document.querySelectorAll('#targetBtns button')) b.className = b.dataset.t===editing ? '' : 'ghost';
   $('endPctBox').style.display = custom ? 'none' : ''; $('wanderBox').style.display = custom ? 'none' : '';
+  $('wpBox').style.display = !custom && $('wander').value==='pick' ? '' : 'none';
   $('endHelp').textContent = custom ? 'Loppualue näkyy punaisena katkoviivana. Sen voi siirtää myös aloitusalueen ulkopuolelle. Raja muuttuu ja siirtyy pelin aikana aloitusalueesta loppualueeseen.'
+    : $('wander').value==='pick' ? wpLabel()
     : $('wander').value==='move' ? 'Raja pienenee lopuksi tähän kokoon. Joka supistuksessa alue siirtyy uuteen arvottuun paikkaan, osin edellisen ulkopuolelle, ja voi päätyä alkuperäisen alueen ulkopuolelle.'
     : 'Raja pienenee lopuksi tähän kokoon alkuperäisestä pinta-alasta. Paikka arvotaan alueen sisältä.';
   const sh = shapeOf[editing], who = editing==='end' ? 'loppualuetta' : 'aluetta';
@@ -894,6 +898,34 @@ const taskSettings = () => ({ taskOn: $('taskOn').value, taskEvery: clampNum('ta
 const extraSettings = () => ({ ...taskSettings(), outAlert: $('outAlert').value, beepUses: clampNum('beepUses', 0, 20, 1), beepSec: clampNum('beepSec', 1, 120, 10), seenTrail: clampNum('seenTrail', 0, 3600, 120), shrinkMode: $('shrinkMode').value, shrinkSteps: clampNum('shrinkSteps', 1, 30, 9), statsFor: $('statsFor').value, chat: $('chatOn').value });
 const syncShrinkUi = () => { const st = $('shrinkMode').value!=='smooth'; $('shrinkStepsBox').style.display = st ? '' : 'none';
   $('shrinkHelp').textContent = st ? 'Raja pysyy paikallaan ja sulkeutuu näin monessa vaiheessa tasaisin välein. Loppualue saavutetaan, kun 90 % pelistä on kulunut.' : 'Raja pienenee koko ajan tasaisesti ja on loppualueen kokoinen, kun 90 % pelistä on kulunut.'; };
+const wpLabel = () => 'Napauta karttaa, kun tämä välilehti on auki, niin siihen tulee seuraava välialue. Paikat voi raahata mihin vain, myös edellisen alueen ulkopuolelle. Viimeinen paikka on loppualue. Välialueet jaetaan tasaisesti supistuksille, joten helpointa on, kun paikkoja on yhtä monta kuin vaiheita (🚧 Raja).';
+let wps = [], wpLayer = null;
+function renderWps(){
+  const box = $('wpList'); box.textContent = '';
+  wps.forEach((w, i) => {
+    const row = document.createElement('div'); row.className = 'spot';
+    const n = document.createElement('span'); n.textContent = i+1; n.style.background = '#ff4d4d'; n.style.color = '#fff';
+    const t = document.createElement('div'); t.style.flex = '1'; t.textContent = i===wps.length-1 ? 'Loppualue' : 'Välialue '+(i+1);
+    const del = document.createElement('button'); del.type = 'button'; del.setAttribute('aria-label', 'Poista'); del.innerHTML = icon('trash', 18);
+    del.addEventListener('click', () => { wps.splice(i, 1); renderWps(); drawWps(); publishLobby(false); });
+    row.append(n, t, del); box.append(row);
+  });
+  if (!wps.length) { const d = document.createElement('small'); d.textContent = 'Ei vielä paikkoja: napauta karttaa.'; box.append(d); }
+}
+const wpRadius = i => { const W = wps.length, endA = endPctVal()/100; return draft ? draft.r*(1 - ((i+1)/W)*(1-Math.sqrt(endA))) : 50; };
+function drawWps(){
+  if (!map) return;
+  if (wpLayer) { map.removeLayer(wpLayer); wpLayer = null; }
+  if (!isHost() || running() || customEnd() || $('wander').value!=='pick' || !wps.length) return;
+  wpLayer = L.layerGroup().addTo(map);
+  const line = [draft ? [draft.lat, draft.lng] : null, ...wps.map(w => [w.lat, w.lng])].filter(Boolean);
+  L.polyline(line, { color:'#ff4d4d', weight:2, dashArray:'4 6', interactive:false }).addTo(wpLayer);
+  wps.forEach((w, i) => {
+    L.circle([w.lat, w.lng], { radius: wpRadius(i), color:'#ff4d4d', weight:2, dashArray:'6 6', fill:false, interactive:false }).addTo(wpLayer);
+    const m = L.marker([w.lat, w.lng], { draggable:true, zIndexOffset:900, icon: L.divIcon({ className:'', iconSize:[28,28], iconAnchor:[14,14], html:'<div style="width:28px;height:28px;border-radius:50%;background:#ff4d4d;color:#fff;border:3px solid #fff;box-shadow:0 0 0 2px #1b1b1b;display:grid;place-items:center;font-weight:800;font-size:13px;box-sizing:border-box">'+(i+1)+'</div>' }) }).addTo(wpLayer);
+    m.on('dragend', () => { const ll = m.getLatLng(); wps[i] = { lat:ll.lat, lng:ll.lng }; drawWps(); publishLobby(false); });
+  });
+}
 const radarSettings = () => ({ radarUses: clampNum('radarUses', 0, 20, 2), radarSec: clampNum('radarSec', 1, 600, 20), radarTrail: clampNum('radarTrail', 0, 600, 60) });
 // Roles: drawn at random, or picked by the host in the lobby (pick = ids of chosen seekers).
 let pick = [];
@@ -954,7 +986,9 @@ $('startBtn').addEventListener('click', () => {
     while (seekers.length < n) seekers.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0]);
   }
   const es = endSettings();
-  const path = es.endMode!=='custom' && es.wander==='move' ? wanderPath(draft, es.endA) : null;
+  if (es.endMode!=='custom' && es.wander==='pick' && !wps.length) return toast('Napauta välialueet kartalle (🚩 Loppualue) tai valitse toinen liike.');
+  const path = es.endMode!=='custom' && es.wander==='move' ? wanderPath(draft, es.endA)
+    : es.endMode!=='custom' && es.wander==='pick' ? [{ lat:draft.lat, lng:draft.lng }, ...wps.map(w => ({ ...w }))] : null;
   const s = { phase:'running', host:myId, zone:draft, ...es, path, endC: es.endMode==='custom' ? es.endC : path ? path[path.length-1] : pickEnd(draft),
     dur:durMin(), head:headMin(), mode:$('mode').value, ...revealSettings(), outLimit:outLimitVal(), ...roleSettings(), ...radarSettings(), ...extraSettings(), tasks:[], seekers, startAt:Date.now()+2000 };
   caught = false; send();
@@ -1599,6 +1633,7 @@ function drawTasks(now){
 }
 function taskTick(now){
   hostTasks(now); runnerTasks(now); drawTasks(now); drawSpots();
+  if (running() && wpLayer) drawWps();
   const b = $('taskSetBtn'), on = tasksOn() && running() && roleOf(myId)==='seeker' && now >= times().t0 && (state.seekTasks|0) > 0;
   b.style.display = on ? 'flex' : 'none';
   if (on) { const left = (state.seekTasks|0) - seekTasksUsed; b.disabled = left <= 0; $('taskSetTxt').textContent = placingTask ? 'Napauta karttaa… (peru)' : left > 0 ? 'Aseta tehtävä · '+left+' jäljellä' : 'Tehtävät asetettu'; }
