@@ -241,13 +241,13 @@ span.rolebtn{display:inline-flex;align-items:center}
       <div class="lt-card">
         <div class="lt-ch"><span data-i="clock" data-s="18"></span>Aika</div>
         <div class="lt-line"><label class="lt-l" for="dur"><span data-i="clock" data-s="18"></span>Kesto</label><div class="lt-step" data-step="5"><input id="dur" type="number" inputmode="numeric" min="1" max="600" step="1" value="30"><span class="lt-unit">min</span></div></div>
-        <div class="lt-line"><label class="lt-l" for="head"><span data-i="run" data-s="18"></span>Etumatka</label><select id="head"><option value="0.5">30 s</option><option value="1">1 min</option><option value="2" selected>2 min</option><option value="3">3 min</option></select></div>
+        <div class="lt-line"><label class="lt-l" for="head"><span data-i="run" data-s="18"></span>Etumatka</label><div class="lt-step" data-step="15"><input id="head" type="number" inputmode="numeric" min="0" max="900" step="1" value="120"><span class="lt-unit">s</span></div></div>
       </div>
 
       <div class="lt-card">
         <div class="lt-ch"><span data-i="search" data-s="18"></span>Etsijät</div>
         <div class="lt-line"><label class="lt-l" for="roleMode"><span data-i="search" data-s="18"></span>Roolit</label><select id="roleMode"><option value="random" data-ic="dice">Arvo</option><option value="pick" data-ic="edit">Valitse</option></select></div>
-        <div class="lt-line" id="seekersBox"><label class="lt-l" for="seekers"><span data-i="search" data-s="18"></span>Määrä</label><select id="seekers"><option>1</option><option>2</option><option>3</option><option>4</option></select></div>
+        <div class="lt-line" id="seekersBox"><label class="lt-l" for="seekers"><span data-i="search" data-s="18"></span>Määrä</label><div class="lt-step" data-step="1"><input id="seekers" type="number" inputmode="numeric" min="1" max="50" step="1" value="1"><span class="lt-unit">kpl</span></div></div>
         <div id="pickHelp" style="display:none;font-size:13px;opacity:.85;margin:6px 0">Napauta pelaajaa vaihtaaksesi roolin.</div>
         <div id="pickList" style="display:none;flex-wrap:wrap;gap:8px;margin:4px 0 8px"></div>
         <div class="lt-line"><label class="lt-l" for="mode"><span data-i="hand" data-s="18"></span>Kiinni</label><select id="mode"><option value="classic" data-ic="out">Putoaa</option><option value="infect" data-ic="swap">Etsijäksi</option></select></div>
@@ -257,7 +257,8 @@ span.rolebtn{display:inline-flex;align-items:center}
         <div class="lt-ch"><span data-i="eye" data-s="18"></span>Paljastus</div>
         <div class="lt-line"><label class="lt-l" for="pingEvery"><span data-i="repeat" data-s="18"></span>Väli</label><div class="lt-step" data-step="30"><input id="pingEvery" type="number" inputmode="numeric" min="0" max="3600" step="1" value="180"><span class="lt-unit">s</span></div></div>
         <small>0 = ei koskaan</small>
-        <div class="lt-line"><label class="lt-l" for="pingMode"><span data-i="pin" data-s="18"></span>Näkyy</label><select id="pingMode"><option value="0" data-ic="pin">Hetki</option><option value="15" data-ic="live">15 s</option><option value="30" data-ic="live">30 s</option><option value="60" data-ic="live">60 s</option></select></div>
+        <div class="lt-line"><label class="lt-l" for="pingMode"><span data-i="live" data-s="18"></span>Live</label><div class="lt-step" data-step="5"><input id="pingMode" type="number" inputmode="numeric" min="0" max="600" step="1" value="0"><span class="lt-unit">s</span></div></div>
+        <small style="display:block;opacity:.8;margin:-2px 0 6px">Live 0 = vain sen hetken sijainti. Muuten etsijät näkevät pakenijat livenä näin monta sekuntia.</small>
       </div>
 
       <div class="lt-card">
@@ -566,7 +567,7 @@ let setupRestored = false;
 // so the next publish doesn't quietly reset them, e.g. a hand-drawn final zone back to a random one.
 function restoreSetup(st){
   const set = (id, v) => { if (v === undefined || v === null || !$(id)) return; $(id).value = v; $(id).dispatchEvent(new Event('lt-sync')); };
-  set('dur', st.dur); set('head', st.head); set('mode', st.mode);
+  set('dur', st.dur); if (st.head !== undefined) set('head', Math.round(st.head*60)); set('mode', st.mode);
   if (st.pingEvery !== undefined) set('pingEvery', Math.round(st.pingEvery*60));
   set('pingMode', st.liveSec); set('outLimit', st.outLimit);
   set('endMode', st.endMode); set('roleMode', st.roleMode);
@@ -592,7 +593,7 @@ function ensureDraft(){
 function publishLobby(rebuild){
   if (!isHost() || !draft) return;
   const s = { phase:'lobby', host:myId, zone:draft, ...endSettings(),
-    dur:durMin(), head:+$('head').value, mode:$('mode').value, ...revealSettings(), outLimit:outLimitVal(), ...roleSettings(), seekers:[], startAt:0 };
+    dur:durMin(), head:headMin(), mode:$('mode').value, ...revealSettings(), outLimit:outLimitVal(), ...roleSettings(), seekers:[], startAt:0 };
   setState(s); pub('state', s, true);
   if (rebuild !== false) buildEditor();
 }
@@ -681,6 +682,7 @@ function buildEditor(){
 // Typed numbers are clamped to sensible limits; the reveal interval is typed in seconds and kept in minutes.
 const clampNum = (id, lo, hi, dflt) => { const v = Math.round(+$(id).value); return Number.isFinite(v) && $(id).value !== '' ? Math.min(hi, Math.max(lo, v)) : dflt; };
 const durMin = () => clampNum('dur', 1, 600, 30);
+const headMin = () => clampNum('head', 0, 900, 120)/60;   // typed in seconds, kept in minutes
 const outLimitVal = () => clampNum('outLimit', 0, 600, 30);
 // Roles: drawn at random, or picked by the host in the lobby (pick = ids of chosen seekers).
 let pick = [];
@@ -709,10 +711,13 @@ function renderPick(){
 // The list is redrawn every second, so the tap is caught on the list itself, on press.
 $('players').addEventListener('pointerdown', e => { const b = e.target.closest('.rolebtn[data-id]'); if (b && isHost() && !running()) { e.preventDefault(); togglePick(b.dataset.id); } });
 function togglePick(id){ pick = pick.includes(id) ? pick.filter(x => x!==id) : [...pick, id]; publishLobby(false); render(); renderPick(); }
-const revealSettings = () => { const sec = clampNum('pingEvery', 0, 3600, 180); return { pingEvery: sec ? Math.max(10, sec)/60 : 0, liveSec:+$('pingMode').value }; };
-['dur','head','mode','pingEvery','pingMode','outLimit'].forEach(id => $(id).addEventListener('change', () => publishLobby(false)));
+const revealSettings = () => { const sec = clampNum('pingEvery', 0, 3600, 180); return { pingEvery: sec ? Math.max(10, sec)/60 : 0, liveSec:clampNum('pingMode', 0, 600, 0) }; };
+['dur','head','mode','pingEvery','pingMode','outLimit','seekers'].forEach(id => $(id).addEventListener('change', () => publishLobby(false)));
 $('dur').addEventListener('change', () => { $('dur').value = durMin(); });
 $('outLimit').addEventListener('change', () => { $('outLimit').value = outLimitVal(); });
+$('head').addEventListener('change', () => { $('head').value = clampNum('head', 0, 900, 120); });
+$('pingMode').addEventListener('change', () => { $('pingMode').value = clampNum('pingMode', 0, 600, 0); });
+$('seekers').addEventListener('change', () => { $('seekers').value = clampNum('seekers', 1, 50, 1); });
 $('pingEvery').addEventListener('change', () => { const sec = clampNum('pingEvery', 0, 3600, 180); $('pingEvery').value = sec ? Math.max(10, sec) : 0; });
 $('centerMe').addEventListener('click', () => {
   if (!myPos) return toast('Sijaintiasi ei ole vielä löytynyt.');
@@ -731,13 +736,13 @@ $('startBtn').addEventListener('click', () => {
     if (!seekers.length) return toast('Valitse ainakin yksi etsijä.');
     if (seekers.length >= ids.length) return toast('Ainakin yhden pitää olla pakenija.');
   } else {
-    const n = Math.min(+$('seekers').value, ids.length-1), pool = [...ids];
+    const n = Math.min(clampNum('seekers', 1, 50, 1), ids.length-1), pool = [...ids];
     while (seekers.length < n) seekers.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0]);
   }
   const es = endSettings();
   if (es.endMode==='custom' && !inPoly(es.endC, zonePts(draft))) return toast('Siirrä loppualue pelialueen sisälle.');
   const s = { phase:'running', host:myId, zone:draft, ...es, endC: es.endMode==='custom' ? es.endC : pickEnd(draft),
-    dur:durMin(), head:+$('head').value, mode:$('mode').value, ...revealSettings(), outLimit:outLimitVal(), ...roleSettings(), seekers, startAt:Date.now()+2000 };
+    dur:durMin(), head:headMin(), mode:$('mode').value, ...revealSettings(), outLimit:outLimitVal(), ...roleSettings(), seekers, startAt:Date.now()+2000 };
   caught = false; send();
   setState(s); pub('state', s, true); buildEditor();
 });
