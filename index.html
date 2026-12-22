@@ -206,6 +206,50 @@ span.rolebtn{display:inline-flex;align-items:center}
 .spot button{flex:none;width:40px;height:40px;min-height:40px;padding:0;border-radius:10px;background:#ff4d4d22;color:#ff8a8a;border:1px solid #ff4d4d66;display:grid;place-items:center}
 .cm img{display:block;max-width:220px;border-radius:10px;margin-top:4px}
 #toast{position:fixed;left:50%;top:22%;transform:translateX(-50%);background:#1b1b1b;color:#fff;padding:10px 16px;border-radius:12px;display:none;z-index:2500;max-width:90vw;text-align:center}
+/* themed modes */
+#themeGrid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:10px}
+#themeGrid button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:78px;padding:4px 0;border-radius:14px;background:#06150f;border:1px solid #3fffa044;color:#bfe9d4;font-size:12px;font-weight:700}
+#themeGrid i{font-style:normal;font-size:30px;line-height:1}
+#themeGrid button.on{background:#ffb703;color:#2a1a00;border-color:#ffb703;box-shadow:0 0 14px #ffb70355}
+#themeCard{display:none;background:#0b2a1f;border:1px solid var(--th,#3fffa0);border-radius:18px;padding:12px;margin-bottom:8px;font-size:14px}
+#themeCard>b{font-size:20px}#themeCard p{margin:2px 0 8px}#themeCard>div{margin-top:8px}
+#modBox{display:none;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+#modBox span{background:#06150f;border:1px solid var(--th,#3fffa0);border-radius:999px;padding:5px 12px;font-weight:700;font-size:15px;font-variant-numeric:tabular-nums}
+#modBox .big{background:var(--th,#3fffa0);color:#101010;font-weight:900}
+#modBox .exit{background:#ffb703;color:#2a1a00;border-color:#ffb703}
+#modBox .pw{border-style:dashed}
+#hackBtn{display:none;width:100%;min-height:60px;font-size:20px;margin-bottom:8px;border-radius:18px;align-items:center;justify-content:center;background:var(--th,#3fffa0);color:#101010;font-weight:900}
+.it{width:100%;height:100%;border-radius:50%;display:grid;place-items:center;background:#fffffff0;border:2px solid #1b1b1b;font-size:19px;line-height:1;box-sizing:border-box;box-shadow:0 2px 6px #0008}
+.it.pw{border-color:#8a3ffc}.it.hk{font-size:24px;border:3px solid var(--th,#3fffa0);background:#101820}
+.it.noise{background:#ff4d4d;animation:it-p 1s ease-in-out infinite}.it.exit{font-size:30px;background:#ffb703;border:3px solid #fff;animation:it-p 1.2s ease-in-out infinite}
+@keyframes it-p{50%{transform:scale(1.15)}}
+#introE{font-size:64px;line-height:1.1}
+#introL{list-style:none;margin:12px 0 0;padding:0;text-align:left;font-size:16px}#introL li{padding:7px 0;border-top:1px solid #ffffff22}
+#hackMsg{min-height:1.5em;font-weight:700;margin:0 0 12px}
+#hackGrid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}#hackGrid.order{grid-template-columns:repeat(3,1fr)}
+#hackGrid button{min-height:84px;font-size:38px;border-radius:16px;background:#0006;color:#fff;border:2px solid #ffffff44;padding:0;touch-action:manipulation}
+#hackGrid.order button{min-height:64px;font-size:26px}
+#hackGrid .on{background:var(--th,#3fffa0);border-color:#fff}#hackGrid .ok{background:var(--th,#3fffa0);color:#101010}#hackGrid .bad{background:#ff4d4d}
+body[data-theme=zombi]{--th:#9be15d;--bg:#1c2a12}
+body[data-theme=ryosto]{--th:#5aa9ff;--bg:#12213d}
+body[data-theme=avaruus]{--th:#b78bff;--bg:#1b1238}
+body[data-theme=joulu]{--th:#ff8a7a;--bg:#4a1218}
+body[data-theme]:not([data-theme=""]) #game{background:radial-gradient(140% 60% at 50% 0%,var(--bg) 0%,#08090c 70%)}
+body[data-theme]:not([data-theme=""]) #panel{background:#0b0c10}
+body[data-theme]:not([data-theme=""]) :is(#hud div,#themeCard){background:color-mix(in srgb,var(--bg) 80%,#000);border-color:var(--th)}
+body[data-theme]:not([data-theme=""]) :is(#hud div,#status){color:var(--th)}
+body[data-theme]:not([data-theme=""]) #hud b{color:#fff}
+body[data-theme]:not([data-theme=""]) .modal>div{border-color:var(--th)}
+body[data-theme=zombi] .leaflet-tile-pane{filter:sepia(.7) hue-rotate(45deg) saturate(1.3) brightness(.75)}
+body[data-theme=ryosto] .leaflet-tile-pane{filter:sepia(.5) hue-rotate(180deg) saturate(1.2) brightness(.75)}
+body[data-theme=avaruus] .leaflet-tile-pane{filter:invert(.88) sepia(.6) hue-rotate(210deg) saturate(1.8)}
+body[data-theme=joulu] .leaflet-tile-pane{filter:saturate(.5) brightness(.93) hue-rotate(-10deg)}
+#snow{display:none;position:absolute;inset:0;z-index:650;pointer-events:none;overflow:hidden}
+body[data-theme=joulu] #snow{display:block}
+#snow:before,#snow:after{content:"";position:absolute;inset:-160px 0 0;background-image:radial-gradient(circle at 22% 31%,#fff 2.5px,transparent 3.5px),radial-gradient(circle at 71% 12%,#fff 1.5px,transparent 2.5px),radial-gradient(circle at 88% 67%,#fff 2px,transparent 3px),radial-gradient(circle at 43% 83%,#fff 1.5px,transparent 2.5px),radial-gradient(circle at 9% 74%,#fff 1px,transparent 2px);background-size:160px 160px;animation:snow 9s linear infinite;will-change:transform}
+#snow:after{animation-duration:15s;opacity:.7;background-position:67px 41px}
+@keyframes snow{to{transform:translateY(160px)}}
+@media (prefers-reduced-motion:reduce){#snow:before,#snow:after,.it{animation:none!important}}
 </style>
 </head>
 <body>
@@ -262,12 +306,16 @@ span.rolebtn{display:inline-flex;align-items:center}
   </div>
   <div id="mapwrap">
     <div id="map"></div>
-    <div id="blind"><div>Pakenijat saavat etumatkaa</div><b id="tBlind">0:00</b><div>Odota, kartta aukeaa sitten.</div></div>
+    <div id="snow" aria-hidden="true"></div>
+    <div id="blind"><div>Muut saavat etumatkaa</div><b id="tBlind">0:00</b><div>Odota, kartta aukeaa sitten.</div></div>
   </div>
   <div id="panel">
     <div id="alert"></div>
     <div id="hint"></div>
     <button id="tagBtn" class="red"><span data-i="hand" data-s="28" data-w="2.4"></span>Kiinni!</button>
+    <div id="modBox"></div>
+    <button id="hackBtn"></button>
+    <div id="themeCard"></div>
     <div id="taskBox"></div>
     <button id="taskSetBtn"><span data-i="task" data-s="22" data-w="2.4"></span><span id="taskSetTxt">Aseta tehtävä</span></button>
     <input id="taskCam" type="file" accept="image/*" capture="environment" style="display:none">
@@ -275,6 +323,20 @@ span.rolebtn{display:inline-flex;align-items:center}
     <button id="radarBtn"><span data-i="radar" data-s="24" data-w="2.4"></span><span id="radarTxt">Näytä etsijät</span></button>
     <div id="setup">
       <div class="lt-title"><span data-i="gear" data-s="16"></span>PELIN ASETUKSET<span class="lt-grow"></span><span data-i="crown" data-s="16" title="Vain pelinjohtaja näkee nämä"></span></div>
+
+      <div class="lt-card">
+        <div class="lt-ch"><span data-i="mask" data-s="18"></span>Mode</div>
+        <div id="themeGrid" role="group" aria-label="Pelin teema"></div>
+        <small id="themeSub"></small>
+        <div id="themeOpts" style="display:none">
+        <div class="lt-line" id="goalBox"><label class="lt-l" for="modGoal"><span data-i="flag" data-s="18"></span>Tavoite</label><div class="lt-step" data-step="1"><input id="modGoal" type="number" inputmode="numeric" min="0" max="200" step="1" value="8"><span class="lt-unit">p</span></div></div>
+        <div class="lt-line"><label class="lt-l" for="modItems"><span data-i="pin" data-s="18"></span>Kartalla</label><div class="lt-step" data-step="1"><input id="modItems" type="number" inputmode="numeric" min="1" max="30" step="1" value="6"><span class="lt-unit">kpl</span></div></div>
+        <div class="lt-line"><label class="lt-l" for="modRadius"><span data-i="size" data-s="18"></span>Säde</label><div class="lt-step" data-step="5"><input id="modRadius" type="number" inputmode="numeric" min="5" max="100" step="1" value="20"><span class="lt-unit">m</span></div></div>
+        <div class="lt-line"><label class="lt-l" for="modLife"><span data-i="clock" data-s="18"></span>Vaihtuu</label><div class="lt-step" data-step="30"><input id="modLife" type="number" inputmode="numeric" min="30" max="3600" step="1" value="300"><span class="lt-unit">s</span></div></div>
+        <div class="lt-line"><label class="lt-l" for="modHack"><span data-i="dice" data-s="18"></span>Minipeli</label><div class="lt-step" data-step="1"><input id="modHack" type="number" inputmode="numeric" min="2" max="10" step="1" value="4"><span class="lt-unit">taso</span></div></div>
+        <small>Kerättävät paikat arvotaan alueen sisältä ja vaihtuvat tässä ajassa, joten hankalaa paikkaa ei tarvitse hakea. Valitse alue, jossa ei ole vilkkaita teitä. Sopiva tavoite on noin 3 pistettä pakenijaa kohden.</small>
+        </div>
+      </div>
 
       <div class="lt-card">
         <div class="lt-ch"><span data-i="map" data-s="18"></span>Pelialue</div>
@@ -317,7 +379,7 @@ span.rolebtn{display:inline-flex;align-items:center}
         <div class="lt-line" id="seekersBox"><label class="lt-l" for="seekers"><span data-i="search" data-s="18"></span>Etsijöitä</label><div class="lt-step" data-step="1"><input id="seekers" type="number" inputmode="numeric" min="1" max="50" step="1" value="1"><span class="lt-unit">kpl</span></div></div>
         <div id="pickHelp" style="display:none;font-size:13px;opacity:.85;margin:6px 0">Napauta pelaajaa vaihtaaksesi roolin.</div>
         <div id="pickList" style="display:none;flex-wrap:wrap;gap:8px;margin:4px 0 8px"></div>
-        <div class="lt-line"><label class="lt-l" for="mode"><span data-i="hand" data-s="18"></span>Kiinni</label><select id="mode"><option value="classic" data-ic="out">Putoaa</option><option value="infect" data-ic="swap">Etsijäksi</option></select></div>
+        <div class="lt-line"><label class="lt-l" for="mode"><span data-i="hand" data-s="18"></span>Kiinni</label><select id="mode"><option value="classic" data-ic="out">Putoaa</option><option value="infect" data-ic="swap">Etsijäksi</option><option value="drop" data-ic="repeat">Jatkaa</option></select></div>
       </div>
 
       <div class="lt-card">
@@ -395,6 +457,14 @@ span.rolebtn{display:inline-flex;align-items:center}
   </div>
 </section>
 
+<div class="modal" id="introModal"><div>
+  <div id="introE"></div><h2 id="introT"></h2><ul id="introL"></ul>
+  <div class="btns"><button id="introOk">Selvä!</button></div>
+</div></div>
+<div class="modal" id="hackModal"><div>
+  <h2 id="hackT"></h2><p id="hackMsg" aria-live="polite"></p><div id="hackGrid"></div>
+  <div class="btns"><button id="hackX" class="ghost">Sulje</button></div>
+</div></div>
 <div class="modal" id="tagModal"><div>
   <h2>Jäitkö kiinni?</h2>
   <p id="tagText"></p>
@@ -486,6 +556,7 @@ const ICONS = {
   chart:'<path d="M4 20V11M10 20V5M16 20v-6M2 20h20"/>',
   chat:'<path d="M21 12a8.5 8.5 0 0 1-12.4 7.5L3 21l1.5-5.2A8.5 8.5 0 1 1 21 12z"/>',
   send:'<path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/>',
+  mask:'<path d="M3 5c6 2 12 2 18 0v7c0 5-4 9-9 9s-9-4-9-9z"/><path d="M7 11h3M14 11h3M9 16c2 1.5 4 1.5 6 0"/>',
   steps:'<path d="M3 20h5v-5h5v-5h5V5h3"/>',
   smooth:'<path d="M3 20C11 20 13 4 21 4"/>',
 };
@@ -569,7 +640,7 @@ const radarKey = () => 'hp_radar_'+code+'_'+(state ? state.startAt : 0);
 const players = new Map();        // id -> {name, lat, lng, acc, t, caught, out, marker, circle}
 let zoneLayer = null, nextLayer = null, maskLayer = null, pingLayer = null;
 
-const toast = msg => { const t=$('toast'); t.textContent=msg; t.style.display='block'; clearTimeout(toast.h); toast.h=setTimeout(()=>t.style.display='none',2800); };
+const toast = msg => { const t=$('toast'); t.textContent=tx(msg); t.style.display='block'; clearTimeout(toast.h); toast.h=setTimeout(()=>t.style.display='none',2800); };
 // Sound: browsers allow audio only after a tap, so the audio context is opened on the first touch.
 let actx = null, alarmTimer = null, alarmEnd = 0;
 document.addEventListener('pointerdown', () => { try { if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)(); if (actx.state==='suspended') actx.resume(); } catch {} }, { capture:true });
@@ -681,6 +752,7 @@ function roleOf(id){
   const p = id===myId ? { caught } : players.get(id);
   if (state.seekers.includes(id)) return 'seeker';
   if (p && p.caught) return state.mode==='infect' ? 'seeker' : 'out';
+  if (isSafe(id)) return 'safe';
   return 'runner';
 }
 function times(){ const t0 = state.startAt + state.head*60000; return { t0, end: t0 + state.dur*60000, play: state.dur*60000 }; }
@@ -777,6 +849,7 @@ function restoreSetup(st){
   set('shrinkMode', st.shrinkMode); set('shrinkSteps', st.shrinkSteps); set('statsFor', st.statsFor); set('chatOn', st.chat); syncShrinkUi();
   set('taskOn', st.taskOn); set('taskEvery', st.taskEvery); set('taskTime', st.taskTime); set('taskRadius', st.taskRadius); set('taskPhoto', st.taskPhoto); set('seekTasks', st.seekTasks); set('seenTrail', st.seenTrail); set('outAlert', st.outAlert); set('beepUses', st.beepUses); set('beepSec', st.beepSec);
   if (Array.isArray(st.taskSpots)) taskSpots = st.taskSpots.map(t => ({ ...t })); syncTaskUi(); renderSpots();
+  themeId = Object.hasOwn(THEMES, st.theme||'') ? st.theme : ''; set('modGoal', st.goal); set('modItems', st.itemN); set('modRadius', st.itemR); set('modLife', st.itemLife); set('modHack', st.hackLen); syncThemeUi();
   set('endMode', st.endMode); set('wander', st.wander); if (Array.isArray(st.wps)) { wps = st.wps.map(w => ({ ...w })); renderWps(); } set('roleMode', st.roleMode);
   if (Array.isArray(st.pick)) pick = st.pick.slice();
   if ($('seekersBox')) syncRoleUi();
@@ -800,7 +873,7 @@ function ensureDraft(){
 function publishLobby(rebuild){
   if (!isHost() || !draft) return;
   const s = { phase:'lobby', host:myId, zone:draft, ...endSettings(),
-    dur:durMin(), head:headMin(), mode:$('mode').value, ...revealSettings(), outLimit:outLimitVal(), ...roleSettings(), ...radarSettings(), ...extraSettings(), seekers:[], startAt:0 };
+    dur:durMin(), head:headMin(), mode:$('mode').value, ...revealSettings(), outLimit:outLimitVal(), ...roleSettings(), ...radarSettings(), ...extraSettings(), ...themeSettings(), seekers:[], startAt:0 };
   setState(s); pub('state', s, true);
   if (rebuild !== false) buildEditor();
 }
@@ -992,9 +1065,9 @@ $('startBtn').addEventListener('click', () => {
   const path = es.endMode!=='custom' && es.wander==='move' ? wanderPath(draft, es.endA)
     : es.endMode!=='custom' && es.wander==='pick' ? [{ lat:draft.lat, lng:draft.lng }, ...wps.map(w => ({ ...w }))] : null;
   const s = { phase:'running', host:myId, zone:draft, ...es, path, endC: es.endMode==='custom' ? es.endC : path ? path[path.length-1] : pickEnd(draft),
-    dur:durMin(), head:headMin(), mode:$('mode').value, ...revealSettings(), outLimit:outLimitVal(), ...roleSettings(), ...radarSettings(), ...extraSettings(), tasks:[], seekers, startAt:Date.now()+2000 };
+    dur:durMin(), head:headMin(), mode:$('mode').value, ...revealSettings(), outLimit:outLimitVal(), ...roleSettings(), ...radarSettings(), ...extraSettings(), ...themeSettings(), items:[], escaped:[], exit:null, tasks:[], seekers, startAt:Date.now()+2000 };
   caught = false; send();
-  setState(s); pub('state', s, true); buildEditor();
+  pub('state', s, true); setState(s); buildEditor();   // published first: setState may already add the first things to the map and publish again
 });
 
 $('againBtn').addEventListener('click', () => { $('endModal').style.display='none'; caught = false; send(); publishLobby(true); });
@@ -1026,13 +1099,13 @@ function startGps(){
   sendTimer = setInterval(send, SEND_EVERY_MS);
 }
 function trackDist(fix){
-  if (!state || !running() || Date.now() < times().t0 || roleOf(myId)==='out' || fix.acc > 35) return;
+  if (!state || !running() || Date.now() < times().t0 || roleOf(myId)==='out' || roleOf(myId)==='safe' || fix.acc > 35) return;
   if (!distAnchor) { distAnchor = fix; return; }
   const d = dist(distAnchor, fix);
   if (d >= Math.max(8, fix.acc*0.6)) { myDist += d; distAnchor = fix; store.set(distKey(), String(Math.round(myDist))); }
 }
 function showHint(t){ const h=$('hint'); h.textContent=t; h.style.display = t ? 'block' : 'none'; }
-function showAlert(t){ const h=$('alert'); if (h.textContent!==t) h.textContent=t; h.style.display = t ? 'block' : 'none'; }
+function showAlert(t){ t = tx(t); const h=$('alert'); if (h.textContent!==t) h.textContent=t; h.style.display = t ? 'block' : 'none'; }
 
 // ---------- network ----------
 // ---------- privacy: the public broker only ever sees a hashed topic and encrypted payloads ----------
@@ -1103,17 +1176,20 @@ function onMessage(sub, d){
     if (!d) { remove(id); return; }
     if (typeof d.lat!=='number' || typeof d.lng!=='number') return;
     upsert(id, { name:String(d.name||'?').slice(0,16), lat:d.lat, lng:d.lng, acc:Number(d.acc)||0,
-      t:Math.min(Number(d.t)||Date.now(), Date.now()), rx:Date.now(), caught:!!d.caught, out:!!d.out, m:Math.max(0, Number(d.m)||0) });
+      t:Math.min(Number(d.t)||Date.now(), Date.now()), rx:Date.now(), caught:!!d.caught, out:!!d.out, m:Math.max(0, Number(d.m)||0),
+      esc:!!d.esc, gh:d.gh|0, ls:Math.max(0, d.ls|0), lt: d.lt && typeof d.lt==='object' ? d.lt : null });
   }
 }
 
 function send(){
   if (!myPos) return;
   const out = !!outSince;   // outside the border: seekers see this runner right away
-  pub('p/'+myId, { name:myName, ...myPos, t:Date.now(), caught, out, m:Math.round(myDist) }, true);
+  pub('p/'+myId, { name:myName, ...myPos, t:Date.now(), caught, out, m:Math.round(myDist), ...modPayload() }, true);
 }
 
 function onState(s){
+  // The host's own state comes back from the broker a moment late; mid-game it must not overwrite newer changes.
+  if (isHost() && state && state.phase!=='lobby' && s.phase==='running' && s.startAt===state.startAt) return;
   const newGame = s.phase==='running' && (!state || state.startAt !== s.startAt);
   if (newGame || (s.phase==='lobby' && state && state.phase!=='lobby')) { caught = false; send(); }
   setState(s);
@@ -1126,7 +1202,7 @@ function setState(s){
   if (s.phase==='lobby' && isHost() && !draft) { draft = s.zone.type ? s.zone : { type:'circle', ...s.zone }; shapeOf.start = draft.type==='circle' ? 'circle' : shapeOf.start==='square' ? 'square' : 'poly'; }
   if (!prev || prev.phase!==s.phase || prev.startAt!==s.startAt) {
     pings = []; radarTrail = []; lastPingIdx = -1; lastWarnIdx = -1; buildEditor();
-    lastSeen.clear(); catches.clear(); tasksDone.clear(); taskImgs.clear();
+    loadMod(); lastSeen.clear(); catches.clear(); tasksDone.clear(); taskImgs.clear();
     try { myTasks = new Set(JSON.parse(store.get(taskKey()) || '[]')); seekTasksUsed = +store.get(taskKey()+'_s') || 0; } catch { myTasks = new Set(); seekTasksUsed = 0; } distAnchor = null; myDist = s.phase==='running' ? (+store.get(distKey()) || 0) : (s.phase==='ended' ? myDist : 0);
     beepUsed = +store.get(beepKey()) || 0;
     try { const r = JSON.parse(store.get(radarKey()) || '{}'); radarUsed = r.used|0; radarUntil = +r.until || 0; } catch { radarUsed = 0; radarUntil = 0; }
@@ -1135,6 +1211,7 @@ function setState(s){
 }
 
 function onEvent(e){
+  if (e.type==='pick' || e.type==='escape' || e.type==='shield') return onModEvent(e);
   if (e.type==='tag' && e.target===myId && !caught && roleOf(myId)==='runner' && !pendingTag) {
     const by = players.get(e.by), name = by ? by.name : 'Etsijä';
     // The runner's own phone checks the distance too, with its own fresh GPS and the seeker's position sent with the tag.
@@ -1146,9 +1223,11 @@ function onEvent(e){
       toast(name+' yritti ottaa sinut kiinni, mutta oli '+fmtDist(d)+' päässä. Kiinniotto hylättiin.');
       return;
     }
+    if (theme() && mod.grace > Date.now()) { pub('ev', { type:'shield', by:e.by, target:myId, grace:true, t:Date.now() }); return; }
+    if (theme() && mod.shield > 0 && d !== null) return useShield(e.by);
     pendingTag = { by:e.by, at:Date.now(), verified: d !== null };
-    $('tagText').textContent = name+' sanoo ottaneensa sinut kiinni'+(d!==null ? ' ('+fmtDist(d)+' päässä)' : '')+'. '
-      + (d!==null ? 'Jos et vastaa, kiinniotto hyväksytään '+CONFIRM_S+' sekunnissa.' : 'Sijaintisi ei ole juuri nyt tarkka, joten vastaa itse. Ilman vastausta kiinniotto hylätään.');
+    $('tagText').textContent = tx(name+' sanoo ottaneensa sinut kiinni'+(d!==null ? ' ('+fmtDist(d)+' päässä)' : '')+'. '
+      + (d!==null ? 'Jos et vastaa, kiinniotto hyväksytään '+CONFIRM_S+' sekunnissa.' : 'Sijaintisi ei ole juuri nyt tarkka, joten vastaa itse. Ilman vastausta kiinniotto hylätään.'));
     $('tagModal').style.display='flex'; buzz([300,100,300]);
   } else if (e.type==='beep' && e.target===myId && running() && roleOf(myId)==='runner') {
     const sec = Math.min(120, Math.max(1, Number(e.sec)||10));
@@ -1171,7 +1250,7 @@ function onEvent(e){
   } else if (e.type==='caught') {
     const p = players.get(e.target), by = players.get(e.by);
     if (running()) catches.set(e.by, (catches.get(e.by)||0) + 1);
-    if (e.by===myId) toast('Otit kiinni: '+(p?p.name:'pakenija')+'!');
+    if (e.by===myId) toast('Otit kiinni: '+(p?p.name:'pakenija')+'!'+(theme() && e.lost ? ' Sait '+theme().item[0]+' '+(e.lost|0)+'.' : ''));
     else if (e.target!==myId) toast((by?by.name:'Etsijä')+' otti kiinni: '+(p?p.name:'pakenija'));
   } else if (e.type==='radar' && e.by!==myId && roleOf(myId)==='seeker') {
     toast('Pakenija käytti etsijätutkaa: sijaintisi näkyy hetken pakenijoille!'); buzz([100,60,100]);
@@ -1185,7 +1264,9 @@ function onEvent(e){
 function answerTag(yes, timeout){
   if (!pendingTag) return;
   $('tagModal').style.display='none';
-  if (yes) { caught = true; send(); pub('ev', { type:'caught', by:pendingTag.by, target:myId, t:Date.now() }); toast('Jäit kiinni.'); }
+  if (yes && theme() && mod.shield > 0) useShield(pendingTag.by);
+  else if (yes && theme() && state.mode==='drop') dropPoints(pendingTag.by);
+  else if (yes) { caught = true; send(); pub('ev', { type:'caught', by:pendingTag.by, target:myId, t:Date.now() }); toast('Jäit kiinni.'); }
   else pub('ev', { type:'deny', by:pendingTag.by, target:myId, timeout:!!timeout, t:Date.now() });
   pendingTag = null; tick();
 }
@@ -1197,7 +1278,7 @@ function nearestRunner(){
 }
 $('beepBtn').addEventListener('click', () => {
   const now = Date.now();
-  if (!running() || roleOf(myId)!=='seeker' || beepUsed >= (state.beepUses|0)) return;
+  if (!running() || roleOf(myId)!=='seeker' || beepUsed >= beepMax()) return;
   const target = nearestRunner(); if (!target) return toast('Pakenijoita ei löytynyt.');
   beepUsed++; store.set(beepKey(), String(beepUsed));
   pub('ev', { type:'beep', by:myId, target, sec: state.beepSec||10, t:now });
@@ -1205,7 +1286,7 @@ $('beepBtn').addEventListener('click', () => {
 });
 $('radarBtn').addEventListener('click', () => {
   const now = Date.now();
-  if (!running() || roleOf(myId)!=='runner' || radarUntil > now || radarUsed >= (state.radarUses|0)) return;
+  if (!running() || roleOf(myId)!=='runner' || radarUntil > now || radarUsed >= radarMax()) return;
   radarUsed++; radarUntil = now + (state.radarSec||20)*1000;
   store.set(radarKey(), JSON.stringify({ used:radarUsed, until:radarUntil }));
   pub('ev', { type:'radar', by:myId, t:now });
@@ -1242,7 +1323,7 @@ function drawZone(){
   if (!z.type) z = { type:'circle', ...z };
   const pts = curPts(z, cur), world = [[-85,-180],[-85,180],[85,180],[85,-180]];
   maskLayer = L.polygon([world, pts], { stroke:false, fillColor:'#000', fillOpacity:.35, interactive:false }).addTo(map);
-  zoneLayer = L.polygon(pts, { color:'#ffb703', weight:3, fill:false, interactive:false }).addTo(map);
+  zoneLayer = L.polygon(pts, { color: theme() ? theme().col : '#ffb703', weight:3, fill:false, interactive:false }).addTo(map);
   if (nxt)
     nextLayer = L.polygon(curPts(z, nxt), { color:'#fff', weight:2, dashArray:'8 8', fill:false, interactive:false }).addTo(map);
   else if (!running() && state && state.endMode==='custom' && state.endZone)
@@ -1261,7 +1342,6 @@ function upsert(id, d){
   }
   Object.assign(p, d);
   p.marker.setLatLng([d.lat,d.lng]); p.circle.setLatLng([d.lat,d.lng]); p.circle.setRadius(d.acc||0);
-  if (id!==myId) p.marker.setTooltipContent(esc(d.name));
   applyVisibility(id); render();
 }
 function remove(id){
@@ -1273,18 +1353,20 @@ function remove(id){
 function canSee(id){
   if (id===myId) return true;
   const me = roleOf(myId), them = roleOf(id), p = players.get(id);
-  if (me==='lobby' || me==='out' || (state && state.phase==='ended')) return true;
-  if (them==='out') return false;
-  if (me==='seeker') return them==='seeker' || (them==='runner' && !!p && (p.out || liveReveal(Date.now()) > 0));
+  if (me==='lobby' || me==='out' || me==='safe' || (state && state.phase==='ended')) return true;
+  if (them==='out' || them==='safe') return false;
+  if (me==='seeker') return them==='seeker' || (them==='runner' && !!p && (p.out || (liveReveal(Date.now()) > 0 && !ghosted(p, Date.now()))));
   if (them==='seeker') return radarUntil > Date.now();   // runner's radar power-up
   return them==='runner';
 }
 function applyVisibility(id){
   const p = players.get(id); if (!p || !map) return;
   const show = canSee(id), stale = id!==myId && Date.now()-p.t > STALE_MS, role = roleOf(id);
-  const col = role==='seeker' ? '#ff4d4d' : role==='out' ? '#888' : id===myId ? '#ffb703' : colorFor(id);
+  const col = role==='seeker' ? '#ff4d4d' : role==='out' || role==='safe' ? '#888' : id===myId ? '#ffb703' : colorFor(id);
   p.marker.setStyle({ fillColor:col, fillOpacity: stale ? .35 : 1, radius: id===myId ? 10 : 9 });
   p.circle.setStyle({ color:col });
+  const th = theme(), badge = !th ? '' : role==='seeker' ? th.seek[0]+' ' : role==='runner' ? th.run[0]+' ' : role==='safe' && th.exit ? th.exit[0]+' ' : '';
+  const label = badge + (id===myId ? 'Sinä' : esc(p.name)); if (p.label !== label) { p.label = label; p.marker.setTooltipContent(label); }
   for (const l of [p.marker, p.circle]) { if (show && !map.hasLayer(l)) l.addTo(map); if (!show && map.hasLayer(l)) map.removeLayer(l); }
 }
 function drawPings(){
@@ -1299,7 +1381,7 @@ function drawPings(){
 }
 
 function showEnd(title, text){
-  $('endTitle').textContent = title; $('endText').textContent = text;
+  $('endTitle').textContent = title; $('endText').textContent = text; $('tagModal').style.display = 'none'; pendingTag = null;
   $('againBtn').style.display = isHost() ? '' : 'none';
   $('endModal').style.display = 'flex'; buzz([300,100,300,100,600]);
 }
@@ -1308,9 +1390,9 @@ function showEnd(title, text){
 function tick(){
   if (!map) return;
   const now = Date.now(), myRole = roleOf(myId);
-  const names = { lobby:'Aula', seeker:'Etsijä', runner:'Pakenija', out:'Katsoja' };
-  const cls = { lobby:'b-lobby', seeker:'b-seek', runner:'b-run', out:'b-out' };
-  $('role').textContent = names[myRole]; $('role').className = 'badge '+cls[myRole];
+  const names = { lobby:'Aula', seeker:'Etsijä', runner:'Pakenija', out:'Katsoja', safe:'Turvassa' };
+  const cls = { lobby:'b-lobby', seeker:'b-seek', runner:'b-run', out:'b-out', safe:'b-run' };
+  $('role').textContent = tx(names[myRole]); $('role').className = 'badge '+cls[myRole];
   if (myRole !== lastRole) {
     if (lastRole==='lobby' && myRole==='runner') { toast('Olet pakenija. Juokse!'); buzz(400); }
     else if (lastRole==='lobby' && myRole==='seeker') { toast('Olet etsijä. Odota etumatkan ajan.'); buzz(400); }
@@ -1320,15 +1402,15 @@ function tick(){
   $('setup').style.display = isHost() && !running() ? 'block' : 'none';
   $('hud').style.display = running() ? 'flex' : 'none';
   $('tagBtn').style.display = running() && myRole==='seeker' && now >= times().t0 ? 'block' : 'none';
-  const beepOn = running() && myRole==='seeker' && now >= times().t0 && (state.beepUses|0) > 0;
+  const beepOn = running() && myRole==='seeker' && now >= times().t0 && beepMax() > 0;
   $('beepBtn').style.display = beepOn ? 'flex' : 'none';
-  if (beepOn) { const left = (state.beepUses|0) - beepUsed; $('beepBtn').disabled = left <= 0; $('beepTxt').textContent = left > 0 ? 'Piippaa lähin · '+left+' jäljellä' : 'Piippari käytetty'; }
-  const radarOn = running() && myRole==='runner' && now >= times().t0 && (state.radarUses|0) > 0;
+  if (beepOn) { const left = beepMax() - beepUsed; $('beepBtn').disabled = left <= 0; $('beepTxt').textContent = left > 0 ? 'Piippaa lähin · '+left+' jäljellä' : 'Piippari käytetty'; }
+  const radarOn = running() && myRole==='runner' && now >= times().t0 && radarMax() > 0;
   $('radarBtn').style.display = radarOn ? 'flex' : 'none';
   if (radarOn) {
-    const left = (state.radarUses|0) - radarUsed, active = radarUntil > now;
+    const left = radarMax() - radarUsed, active = radarUntil > now;
     $('radarBtn').disabled = active || left <= 0;
-    $('radarTxt').textContent = active ? 'Etsijät näkyvissä '+mmss(radarUntil-now) : radarTrail.length ? 'Jälki näkyy '+mmss(radarTrail[0].until-now) : left > 0 ? 'Näytä etsijät · '+left+' jäljellä' : 'Etsijätutka käytetty';
+    $('radarTxt').textContent = tx(active ? 'Etsijät näkyvissä '+mmss(radarUntil-now) : radarTrail.length ? 'Jälki näkyy '+mmss(radarTrail[0].until-now) : left > 0 ? 'Näytä etsijät · '+left+' jäljellä' : 'Etsijätutka käytetty');
   }
   if (radarUntil && now >= radarUntil && !radarTrail.length && now < radarUntil + 5000 && myRole==='runner' && running())   // radar just ended: freeze seekers where they were
     radarTrail = [...players.entries()].filter(([id]) => roleOf(id)==='seeker').map(([,p]) => ({ name:p.name, lat:p.lat, lng:p.lng, at:Math.min(p.t, radarUntil), until:radarUntil + (state.radarTrail ?? 60)*1000 }));
@@ -1351,10 +1433,11 @@ function tick(){
       if (idx > 0 && idx !== lastPingIdx) {
         const first = lastPingIdx === -1 && now - (t0+idx*pi) > 5000; // joined late: no fanfare
         lastPingIdx = idx;
-        if (!state.liveSec) for (const [id,p] of players) if (id!==myId && roleOf(id)==='runner') lastSeen.set(id, { name:p.name, lat:p.lat, lng:p.lng, at:now, vis:now });
+        if (!state.liveSec) for (const [id,p] of players) if (id!==myId && roleOf(id)==='runner' && !ghosted(p, now)) lastSeen.set(id, { name:p.name, lat:p.lat, lng:p.lng, at:now, vis:now });
         const how = state.liveSec ? 'livenä '+state.liveSec+' s ajan' : '';
         if (!first && myRole==='seeker') { toast(state.liveSec ? 'Pakenijat näkyvät nyt '+how+'!' : 'Pakenijoiden sijainnit paljastettu!'); buzz(200); }
-        if (!first && myRole==='runner') { toast(state.liveSec ? 'Paljastus: etsijät näkevät sijaintisi '+how+'.' : 'Paljastus: etsijät näkivät sijaintisi kartalla. Et jäänyt kiinni.'); buzz([100,80,100]); }
+        if (!first && myRole==='runner' && theme() && mod.ghost >= idx) { toast(theme().rw.ghost.join(' ')+': etsijät eivät nähneet sinua tässä paljastuksessa.'); buzz(100); }
+        else if (!first && myRole==='runner') { toast(state.liveSec ? 'Paljastus: etsijät näkevät sijaintisi '+how+'.' : 'Paljastus: etsijät näkivät sijaintisi kartalla. Et jäänyt kiinni.'); buzz([100,80,100]); }
       }
     }
     const warn = shrinkPlan().warn;
@@ -1362,7 +1445,7 @@ function tick(){
       lastWarnIdx = nxt.idx; toast('Raja alkaa sulkeutua '+Math.round((nxt.start-now)/1000)+' s päästä. Uusi raja näkyy katkoviivana.'); buzz([200,100,200]);
     }
     // Outside the border: a runner shows on the seekers' maps at once, and is out of the game after outLimit seconds.
-    if (myPos && myRole!=='out' && now >= t0 && !insideZone(myPos, state.zone.type ? state.zone : { type:'circle', ...state.zone }, cur, cur.k)) {
+    if (myPos && myRole!=='out' && myRole!=='safe' && now >= t0 && !insideZone(myPos, state.zone.type ? state.zone : { type:'circle', ...state.zone }, cur, cur.k)) {
       if (!outSince) { outSince = now; send(); }
       if (now - lastOutAlarm >= 4000) { lastOutAlarm = now; outAlarm(); }
       const limit = (state.outLimit ?? 30) * 1000, left = limit - (now-outSince);
@@ -1373,13 +1456,14 @@ function tick(){
       } else showAlert(myRole==='runner'
         ? 'Olet rajan ulkopuolella! Etsijät näkevät sijaintisi.' + (limit > 0 ? ' Palaa alueelle '+Math.ceil(left/1000)+' s kuluessa tai putoat pelistä.' : '')
         : 'Olet rajan ulkopuolella. Palaa alueelle.');
-    } else { if (outSince) { outSince = 0; send(); } showAlert(live && myRole==='runner' ? 'Etsijät näkevät sijaintisi livenä vielä '+Math.ceil(live/1000)+' s.' : ''); }
+    } else { if (outSince) { outSince = 0; send(); } showAlert(live && myRole==='runner' && !(theme() && mod.ghost >= revealIdx(now)) ? 'Etsijät näkevät sijaintisi livenä vielä '+Math.ceil(live/1000)+' s.' : ''); }
     drawZone();
     const rl = runnersLeft();
-    if ((now >= end || (now >= t0 && rl === 0)) && endShownFor !== state.startAt) {
+    const over = gameOver(now, rl); if (!over) resultSince = 0; else if (!resultSince) resultSince = now;
+    // In a themed mode the host's phone decides the result, since it hands out the points; others wait for it a moment.
+    if (over && endShownFor !== state.startAt && (!theme() || isHost() || now - resultSince > 6000)) {
       endShownFor = state.startAt;
-      const result = rl > 0 ? { title:'Pakenijat voittivat!', text: rl+' pakenija'+(rl>1?'a':'')+' selvisi loppuun asti.' }
-                            : { title:'Etsijät voittivat!', text:'Kaikki pakenijat saatiin kiinni.' };
+      const result = gameResult(rl);
       showEnd(result.title, result.text);
       if (isHost()) { const s = { ...state, phase:'ended', result }; state = s; pub('state', s, true); }
     }
@@ -1389,6 +1473,7 @@ function tick(){
   }
   for (const id of players.keys()) applyVisibility(id);
   drawPings();
+  modTick(now);
   taskTick(now);
   render(); syncPanels(); renderStats(); renderChatTo();
 }
@@ -1403,9 +1488,9 @@ function render(){
     const me = id===myId, stale = !me && Date.now()-p.t > STALE_MS, role = roleOf(id);
     const li = document.createElement('li'); if (stale) li.className='stale';
     const dot = document.createElement('span'); dot.className='dot';
-    dot.style.background = role==='seeker' ? '#ff4d4d' : role==='out' ? '#888' : me ? '#ffb703' : colorFor(id);
+    dot.style.background = role==='seeker' ? '#ff4d4d' : role==='out' || role==='safe' ? '#888' : me ? '#ffb703' : colorFor(id);
     const nm = document.createElement('span'); nm.className='pname';
-    const tag = role==='seeker' ? ' · etsijä' : role==='out' ? ' · kiinni' : role==='runner' ? ' · pakenija' : '';
+    const tag = tx(role==='seeker' ? ' · etsijä' : role==='out' ? ' · kiinni' : role==='safe' ? ' · turvassa' : role==='runner' ? ' · pakenija' : '');
     nm.textContent = (me ? p.name+' (sinä)' : p.name) + (state && state.host===id ? ' ★' : '') + (me ? '' : tag);
     const inf = document.createElement('span'); inf.className='pinfo';
     inf.textContent = me ? '±'+p.acc+' m' : (myPos ? fmtDist(dist(myPos,p))+' · ' : '')+ago(p.t);
@@ -1413,7 +1498,7 @@ function render(){
     if (state && state.phase==='lobby' && state.roleMode==='pick') {   // planned role, tappable for the host
       const seek = (isHost() ? pick : state.pick || []).includes(id);
       const rb = document.createElement(isHost() ? 'button' : 'span');
-      rb.className = 'rolebtn '+(seek ? 'seek' : 'run'); rb.textContent = seek ? 'Etsijä' : 'Pakenija';
+      rb.className = 'rolebtn '+(seek ? 'seek' : 'run'); rb.textContent = tx(seek ? 'Etsijä' : 'Pakenija');
       if (isHost()) { rb.type = 'button'; rb.dataset.id = id; }
       li.append(rb);
     }
@@ -1463,7 +1548,7 @@ for (const b of $('rotChips').children) b.addEventListener('click', () => setRot
 function canStats(id){
   if (id===myId || !state || state.phase!=='running') return true;
   const me = roleOf(myId), f = state.statsFor || 'all';
-  return me==='out' || f==='all' || (f==='seek' && me==='seeker') || (f==='run' && me==='runner');
+  return me==='out' || me==='safe' || f==='all' || (f==='seek' && me==='seeker') || (f==='run' && me==='runner');
 }
 function syncPanels(){
   const inGame = !!state && state.phase!=='lobby', chatOk = !state || state.chat!=='off';
@@ -1488,10 +1573,10 @@ function renderStats(){
   const rows = [...players.entries()].filter(([id]) => canStats(id)).sort((a,b) => (b[0]===myId) - (a[0]===myId) || ((b[1].m||0) - (a[1].m||0)));
   for (const [id,p] of rows) {
     const li = document.createElement('li'), role = roleOf(id), m = id===myId ? myDist : (p.m||0), c = catches.get(id)||0;
-    const dot = document.createElement('span'); dot.className = 'dot'; dot.style.background = role==='seeker' ? '#ff4d4d' : role==='out' ? '#888' : id===myId ? '#ffb703' : colorFor(id);
+    const dot = document.createElement('span'); dot.className = 'dot'; dot.style.background = role==='seeker' ? '#ff4d4d' : role==='out' || role==='safe' ? '#888' : id===myId ? '#ffb703' : colorFor(id);
     const nm = document.createElement('span'); nm.className = 'pname'; nm.textContent = id===myId ? p.name+' (sinä)' : p.name;
     const td = (tasksDone.get(id) || new Set()).size;
-    const v = document.createElement('span'); v.className = 'sv'; v.textContent = fmtDist(m) + (role==='seeker' || c ? ' · ✋ '+c : '') + (state && state.taskOn==='on' && role!=='seeker' ? ' · 📋 '+td : '');
+    const v = document.createElement('span'); v.className = 'sv'; v.textContent = fmtDist(m) + (role==='seeker' || c ? ' · ✋ '+c : '') + (state && state.taskOn==='on' && role!=='seeker' ? ' · 📋 '+td : '') + (theme() && state.phase!=='lobby' && theme().win==='points' ? ' · '+theme().item[0]+' '+scoreOf(id) : '');
     li.append(dot, nm, v); ul.append(li);
   }
   const hid = players.size - rows.length;
@@ -1499,7 +1584,7 @@ function renderStats(){
 }
 // Chat: messages go over the game's event channel; each phone shows only those meant for it.
 const chatFor = e => e.by===myId || e.to==='all' || e.to===myId || (e.to==='seek' && roleOf(myId)==='seeker') || (e.to==='run' && roleOf(myId)==='runner');
-const toName = to => to==='all' ? 'Kaikki' : to==='seek' ? 'Etsijät' : to==='run' ? 'Pakenijat' : to===myId ? 'Sinulle' : (players.get(to)||{}).name || '?';
+const toName = to => to==='all' ? 'Kaikki' : to==='seek' ? tx('Etsijät') : to==='run' ? tx('Pakenijat') : to===myId ? 'Sinulle' : (players.get(to)||{}).name || '?';
 function onChat(e){
   if (!e.id || chatSeen.has(e.id) || typeof e.text!=='string' || !chatFor(e)) return;
   chatSeen.add(e.id);
@@ -1524,7 +1609,7 @@ function renderChat(){
 let chatToKey = '';
 function renderChatTo(){
   const sel = $('chatTo'), run = running(), others = [...players.entries()].filter(([id]) => id!==myId);
-  const opts = [['all','Kaikki'], ...(run ? [['seek','Etsijät'],['run','Pakenijat']] : []), ...others.map(([id,p]) => [id, p.name])];
+  const opts = [['all','Kaikki'], ...(run ? [['seek',tx('Etsijät')],['run',tx('Pakenijat')]] : []), ...others.map(([id,p]) => [id, p.name])];
   const key = opts.map(o => o.join(':')).join('|'); if (key===chatToKey) return; chatToKey = key;
   const v = sel.value; sel.textContent = '';
   for (const [val, lbl] of opts) { const o = document.createElement('option'); o.value = val; o.textContent = lbl; sel.append(o); }
@@ -1540,6 +1625,317 @@ $('chatIn').addEventListener('keydown', e => { if (e.key==='Enter') sendChat(); 
 $('chatBtn').addEventListener('click', () => { chatOpen = !chatOpen; if (chatOpen) drawerOpen = false; syncPanels(); if (chatOpen) { renderChatTo(); renderChat(); } });
 $('menuBtn').addEventListener('click', () => { drawerOpen = !drawerOpen; if (drawerOpen && !(state && state.phase!=='lobby') && drawerTab!=='mine') drawerTab = 'mine'; if (drawerOpen) chatOpen = false; syncPanels(); renderStats(); });
 for (const b of $('drawTabs').children) { b.innerHTML = icon(b.dataset.d==='stats' ? 'chart' : b.dataset.d==='mine' ? 'gear' : 'users', 22, 2.2); b.addEventListener('click', () => { drawerTab = b.dataset.d; syncPanels(); renderStats(); }); }
+
+// ---------- themed modes ----------
+// A mode is a ready-made package: look, role names, preset settings, things to collect on the map, mini-games, power-ups and its own way to win.
+// win: 'escape' = surviving or reaching the exit wins, 'must' = only reaching the exit wins, 'goal' = runners win at once when the goal is full,
+// 'points' = nobody drops out, most points wins. mix: weights of plain items (g), power-ups (p) and mini-game stations (h).
+const RUN_FORMS = ['pakenija','pakenijan','pakenijat','pakenijaa','pakenijoita','pakenijoiden','pakenijoilla','pakenijoille'];
+const SEEK_FORMS = ['etsijä','etsijän','etsijät','etsijää','etsijöitä','etsijöiden','etsijöille','etsijäksi','etsijätutka','etsijätutkaa'];
+const THEMES = {
+  zombi: { e:'🧟', n:'Zombit', col:'#9be15d', sub:'Tartunta leviää. Selvitkö helikopterille?', win:'escape',
+    run:['🏃', 'selviytyjä selviytyjän selviytyjät selviytyjää selviytyjiä selviytyjien selviytyjillä selviytyjille'],
+    seek:['🧟', 'zombi zombin zombit zombia zombeja zombien zombeille zombiksi zombitutka zombitutkaa'],
+    runTxt:['🥫 Kerää tarvikkeita kävelemällä niiden luo', '🧪 Ratkaise laboratorion muistipeli', '🚁 Kun tarvikkeita on tarpeeksi, helikopteri laskeutuu', '🧟 Jos jäät kiinni, muutut zombiksi'],
+    seekTxt:['✋ Tartuta selviytyjät yksi kerrallaan', '🧠 Kerää aivoja, saat lisää piippareita', '🚁 Vahdi helikopteria, kun se laskeutuu'],
+    item:['🥫','Tarvikkeita'], hack:['🧪','Laboratorio','Sekoita vastalääke','memory'], hackPts:2, exit:['🚁','Helikopteri'], seekItem:['🧠','Aivot'],
+    rw:{ shield:['💉','Rokote'], ghost:['🧥','Naamioituminen'], radar:['📻','Radio'] }, sy:['🧪','🩸','🧫','🦠'], mix:{ g:4, p:2, h:1 },
+    set:{ dur:20, head:60, mode:'infect', pingEvery:120, pingMode:10, outLimit:30, radarUses:0, beepUses:0, shrinkMode:'steps', shrinkSteps:5, endPct:15, modGoal:8, modItems:6 } },
+  ryosto: { e:'💰', n:'Ryöstö', col:'#5aa9ff', sub:'Rosvot keräävät saaliin ja karkaavat pakoautolla.', win:'must',
+    run:['🦹', 'rosvo rosvon rosvot rosvoa rosvoja rosvojen rosvoilla rosvoille'],
+    seek:['👮', 'poliisi poliisin poliisit poliisia poliiseja poliisien poliiseille poliisiksi poliisitutka poliisitutkaa'],
+    runTxt:['💰 Kerää rahasäkkejä', '🏦 Murra kassakaappi: napauta numerot järjestyksessä', '🚐 Kun saalis on koossa, pakoauto saapuu', '⏳ Voitat vain, jos ehdit autolle'],
+    seekTxt:['✋ Ota rosvot kiinni ennen kuin he karkaavat', '🚨 Murrettu kassakaappi näkyy hetken kartallasi', '🍩 Kerää munkkeja, saat lisää piippareita', '🚐 Vahdi pakoautoa'],
+    item:['💰','Rahasäkki'], hack:['🏦','Kassakaappi','Murra kassakaappi','order'], hackPts:3, exit:['🚐','Pakoauto'], seekItem:['🍩','Munkki'],
+    rw:{ shield:['🗝️','Vapaudu raudoista'], ghost:['🎭','Valepuku'], radar:['📻','Poliisiradio'] }, sy:['💎','💵','🔑','🧤'], mix:{ g:3, p:2, h:2 },
+    set:{ dur:25, head:90, mode:'classic', pingEvery:180, pingMode:0, outLimit:30, radarUses:1, beepUses:1, shrinkMode:'steps', shrinkSteps:6, endPct:15, modGoal:10, modItems:6 } },
+  avaruus: { e:'👽', n:'Avaruus', col:'#b78bff', sub:'Korjatkaa alus ennen kuin alienit ehtivät.', win:'goal',
+    run:['👩‍🚀', 'astronautti astronautin astronautit astronauttia astronautteja astronauttien astronauteilla astronauteille'],
+    seek:['👽', 'alien alienin alienit alienia alieneita alienien alieneille alieniksi alientutka alientutkaa'],
+    runTxt:['🛰️ Korjaa aluksen osia: muista symbolit oikeassa järjestyksessä', '✨ Kerää voimia matkalta', '🚀 Kun kaikki osat on korjattu, voitatte heti', '🕳️ Alue pienenee koko ajan'],
+    seekTxt:['✋ Ota astronautit kiinni ennen kuin alus on korjattu', '🚨 Korjattu osa näkyy hetken kartallasi', '🛸 Kerää lautasia, saat lisää piippareita'],
+    item:['⭐','Tähti'], hack:['🛰️','Aluksen osa','Korjaa osa','memory'], hackPts:1, exit:null, goalE:'🚀', seekItem:['🛸','Lautanen'],
+    rw:{ shield:['🛡️','Voimakenttä'], ghost:['🌫️','Näkymättömyys'], radar:['📡','Skanneri'] }, sy:['🪐','🌙','☄️','⭐'], mix:{ g:0, p:2, h:3 },
+    set:{ dur:20, head:60, mode:'classic', pingEvery:120, pingMode:0, outLimit:20, radarUses:1, beepUses:1, shrinkMode:'smooth', shrinkSteps:9, endPct:20, modGoal:6, modItems:5 } },
+  joulu: { e:'🎅', n:'Joulu', col:'#ff6b6b', sub:'Eniten lahjoja voittaa. Kukaan ei putoa.', win:'points',
+    run:['🧝', 'tonttu tontun tontut tonttua tonttuja tonttujen tontuilla tontuille'],
+    seek:['🐐', 'nuuttipukki nuuttipukin nuuttipukit nuuttipukkia nuuttipukkeja nuuttipukkien nuuttipukeille nuuttipukiksi pukkitutka pukkitutkaa'],
+    runTxt:['🎁 Kerää lahjoja, jokainen on 1 piste', '🎀 Paketoi lahja minipelissä: 3 pistettä', '🐐 Jos jäät kiinni, menetät puolet lahjoistasi', '🏆 Eniten lahjoja lopussa voittaa'],
+    seekTxt:['✋ Ota tonttu kiinni ja saat puolet hänen lahjoistaan', '🌿 Kerää kuusenoksia, saat lisää piippareita', '🏆 Eniten lahjoja lopussa voittaa'],
+    item:['🎁','Lahja'], hack:['🎀','Paketointi','Paketoi lahja','order'], hackPts:3, exit:null, seekItem:['🌿','Kuusenoksa'],
+    rw:{ shield:['🌟','Joulutaika'], ghost:['❄️','Lumipyry'], radar:['🔔','Kulkuset'] }, sy:['🎄','⛄','🍪','🕯️'], mix:{ g:6, p:2, h:1 },
+    set:{ dur:15, head:45, mode:'drop', pingEvery:90, pingMode:5, outLimit:0, radarUses:0, beepUses:1, shrinkMode:'steps', shrinkSteps:4, endPct:30, modGoal:0, modItems:8 } },
+};
+for (const t of Object.values(THEMES)) {
+  t.words = {};
+  t.run[1].split(' ').forEach((w, i) => t.words[RUN_FORMS[i]] = w);
+  t.seek[1].split(' ').forEach((w, i) => t.words[SEEK_FORMS[i]] = w);
+}
+const REWARD_TXT = { shield:'pelastaa yhdestä kiinnijäämisestä', ghost:'et näy seuraavassa paljastuksessa', radar:'yksi tutka lisää' };
+const THEME_FIELDS = ['dur','head','mode','pingEvery','pingMode','outLimit','radarUses','beepUses','shrinkMode','shrinkSteps','endPct','taskOn','modGoal','modItems'];
+const GRACE_MS = 60000, NOISE_MS = 40000;
+let themeId = '', modLayer = null, modLayerKey = '', hack = null, resultSince = 0;
+const theme = () => state && typeof state.theme==='string' && Object.hasOwn(THEMES, state.theme) ? THEMES[state.theme] : null;
+// Swaps the words "etsijä" and "pakenija" (in any inflection the game uses) for the theme's own role names.
+function tx(s){
+  const t = theme(); if (!t) return s;
+  return String(s).replace(/(pakenij|etsij)\p{L}*/giu, w => { const r = t.words[w.toLowerCase()]; return !r ? w : w[0]===w[0].toUpperCase() ? r[0].toUpperCase()+r.slice(1) : r; });
+}
+
+// --- setup card ---
+const themeSettings = () => ({ theme: themeId, goal: clampNum('modGoal', 0, 200, 8), itemN: clampNum('modItems', 1, 30, 6), itemR: clampNum('modRadius', 5, 100, 20),
+  itemLife: clampNum('modLife', 30, 3600, 300), hackLen: clampNum('modHack', 2, 10, 4) });
+function setField(id, v){ $(id).value = v; $(id).dispatchEvent(new Event('lt-sync')); }
+const fieldDefault = el => el.tagName==='SELECT' ? ([...el.options].find(o => o.defaultSelected) || el.options[0]).value : el.defaultValue;
+function chooseTheme(id){
+  if (id===themeId) return;
+  if (!themeId) store.set('hp_basic', JSON.stringify(Object.fromEntries(THEME_FIELDS.map(f => [f, $(f).value]))));   // back to these with "Perus"
+  themeId = id;
+  let v = {};
+  if (id) v = { taskOn:'off', ...THEMES[id].set };
+  else { try { v = JSON.parse(store.get('hp_basic') || '{}'); } catch {} for (const f of THEME_FIELDS) if (v[f]===undefined) v[f] = fieldDefault($(f)); }
+  for (const f of THEME_FIELDS) if (v[f]!==undefined) setField(f, v[f]);
+  syncShrinkUi(); syncTaskUi(); syncThemeUi(); drawSpots(); publishLobby(false);
+}
+function syncThemeUi(){
+  const t = THEMES[themeId];
+  for (const b of $('themeGrid').children) { b.classList.toggle('on', b.dataset.v===themeId); b.setAttribute('aria-pressed', b.dataset.v===themeId); }
+  $('themeOpts').style.display = t ? '' : 'none';
+  $('themeSub').textContent = t ? t.sub+' Moden asetukset tulivat valmiiksi, ja voit silti muuttaa kaikkea muista välilehdistä.' : 'Tavallinen hippa omilla asetuksillasi.';
+  $('goalBox').style.display = t && t.win!=='points' ? '' : 'none';
+  const drop = $('mode').nextElementSibling.querySelector('[data-v="drop"]'), points = !!t && t.win==='points';   // "carries on" makes sense only when points decide
+  drop.style.display = points ? '' : 'none';
+  if (!points && $('mode').value==='drop') setField('mode', 'classic');
+}
+for (const [id, t] of [['', { e:'🎯', n:'Perus' }], ...Object.entries(THEMES)]) {
+  const b = document.createElement('button'); b.type = 'button'; b.dataset.v = id;
+  const e = document.createElement('i'); e.textContent = t.e; b.append(e, t.n);
+  b.addEventListener('click', () => chooseTheme(id)); $('themeGrid').append(b);
+}
+syncThemeUi();
+for (const [id, lo, hi, d] of [['modGoal',0,200,8],['modItems',1,30,6],['modRadius',5,100,20],['modLife',30,3600,300],['modHack',2,10,4]])
+  $(id).addEventListener('change', () => { $(id).value = clampNum(id, lo, hi, d); publishLobby(false); });
+
+// --- this player's own power-ups and losses, kept over a page reload ---
+let mod = null;
+const newMod = () => ({ got:[], shield:0, ghost:0, radar:0, beep:0, lost:0, to:{}, esc:false, grace:0 });
+const modKey = () => 'hp_mod_'+code+'_'+(state ? state.startAt : 0);
+function loadMod(){ mod = newMod(); if (state && state.phase!=='lobby') { try { mod = { ...mod, ...JSON.parse(store.get(modKey()) || '{}') }; } catch {} } resultSince = 0; claims.clear(); closeHack(); }
+const saveMod = () => store.set(modKey(), JSON.stringify(mod));
+const claims = new Map();         // item id -> when it was last asked for
+const radarMax = () => (state.radarUses|0) + (mod ? mod.radar : 0);
+const beepMax = () => (state.beepUses|0) + (mod ? mod.beep : 0);
+const modPayload = () => theme() && mod ? { esc:mod.esc, gh:mod.ghost, ls:mod.lost, lt:mod.to } : {};
+
+// --- scores ---
+const itemPts = i => { const t = theme(); return !t || i.s || !i.by ? 0 : i.k==='h' ? t.hackPts : i.k==='g' ? 1 : 0; };
+const teamScore = () => (state.items||[]).reduce((s,i) => s+itemPts(i), 0);
+function scoreOf(id){
+  let n = (state.items||[]).reduce((s,i) => s+(i.by===id ? itemPts(i) : 0), 0) - (id===myId ? mod.lost : (players.get(id)||{}).ls || 0);
+  for (const [pid,p] of players) { const lt = pid===myId ? mod.to : p.lt; if (lt && Number(lt[id])) n += Number(lt[id]); }
+  return Math.max(0, n);
+}
+const isSafe = id => !!theme() && (id===myId ? !!(mod && mod.esc) : !!(players.get(id)||{}).esc || (state.escaped||[]).includes(id));
+const escapedIds = () => [...new Set([...(state.escaped||[]), ...[...players.keys()].filter(isSafe)])];
+// Reveal number at this moment; a ghost power-up hides its owner up to and including the reveal number it was good for.
+const revealIdx = now => { const { t0 } = times(); return state.pingEvery && now >= t0 ? Math.floor((now-t0)/pingInterval()) : 0; };
+const ghosted = (p, now) => !!theme() && (p.gh|0) > 0 && revealIdx(now) <= (p.gh|0);
+
+function gameOver(now, rl){
+  const t = theme(), { t0, end } = times();
+  if (now >= end || (now >= t0 && rl===0)) return true;
+  return !!t && t.win==='goal' && state.goal > 0 && teamScore() >= state.goal;
+}
+function gameResult(rl){
+  const t = theme();
+  if (!t) return rl > 0 ? { title:'Pakenijat voittivat!', text: rl+' pakenija'+(rl>1?'a':'')+' selvisi loppuun asti.' } : { title:'Etsijät voittivat!', text:'Kaikki pakenijat saatiin kiinni.' };
+  const esc_ = escapedIds().length, runWin = (e, text) => ({ title:e+' '+tx('Pakenijat voittivat!'), text }), seekWin = text => ({ title:t.seek[0]+' '+tx('Etsijät voittivat!'), text });
+  if (t.win==='points') {
+    const rows = [...players.entries()].map(([id,p]) => [p.name, scoreOf(id)]).sort((a,b) => b[1]-a[1]), top = rows.length ? rows[0][1] : 0, best = rows.filter(r => r[1]===top).map(r => r[0]);
+    return { title: top ? '🏆 '+best.join(' ja ')+(best.length > 1 ? ' voittivat!' : ' voitti!') : 'Tasapeli!', text: rows.map(([n,s]) => n+' '+t.item[0]+' '+s).join(' · ') };
+  }
+  if (t.win==='goal') return teamScore() >= state.goal && state.goal > 0 ? runWin('🚀', 'Alus on korjattu ja pääsitte avaruuteen.') : seekWin(rl ? 'Aika loppui, ja alus jäi korjaamatta.' : tx('Kaikki pakenijat saatiin kiinni.'));
+  if (esc_) return runWin(t.exit[0], tx(esc_+' pakenija'+(esc_>1?'a':'')+' ehti pakoon')+(t.win==='escape' && rl ? ' ja '+rl+' selvisi loppuun asti.' : '.'));
+  if (rl && t.win==='escape') return runWin(t.run[0], tx(rl+' pakenija'+(rl>1?'a':'')+' selvisi loppuun asti.'));
+  return seekWin(rl ? tx('Aika loppui, eikä yksikään pakenija ehtinyt pakoon.') : tx('Kaikki pakenijat saatiin kiinni.'));
+}
+
+// --- host: puts things on the map and hands them out ---
+function patchState(o){ state = { ...state, ...o }; pub('state', state, true); }
+const inZone = (p, cur) => insideZone(p, state.zone.type ? state.zone : { type:'circle', ...state.zone }, cur, cur.k);
+function itemSpot(now, others){ // inside the border now and still inside it a little later, away from the other things
+  const { end } = times(), cur = zoneAt(now).cur, later = Math.min(end, now + Math.min(180000, (state.itemLife||300)*1000)); let fallback = null;
+  for (let i = 0; i < 30; i++) {
+    const p = randomSpot(i < 20 ? later : now); if (!inZone(p, cur)) continue;
+    fallback = p; if (others.every(o => dist(o, p) > 40)) return p;
+  }
+  return fallback || randomSpot(now);
+}
+function newItem(now, list, seeker){
+  const t = theme(), it = { id:'i'+now.toString(36)+Math.random().toString(36).slice(2,6), ...itemSpot(now, list), until: now + (state.itemLife||300)*1000 };
+  if (seeker) return { ...it, k:'p', s:1, rw:'beep' };
+  const needPts = !list.some(i => !i.s && !i.by && i.k!=='p'), m = t.mix, total = m.g + (needPts ? 0 : m.p) + m.h; let r = Math.random()*total;
+  const k = (r -= m.g) < 0 ? 'g' : (r -= m.h) < 0 ? 'h' : 'p';
+  const pool = state.pingEvery ? ['shield','ghost','radar'] : ['shield','radar'];
+  return { ...it, k, ...(k==='g' ? {} : { rw: pool[Math.floor(Math.random()*pool.length)] }) };
+}
+function hostMod(now){
+  const t = theme(); if (!isHost() || !running() || !t) return;
+  const cur = zoneAt(now).cur, all = state.items || [], list = all.filter(i => i.by || (i.until > now && inZone(i, cur)));
+  let changed = list.length !== all.length;
+  const live = s => list.filter(i => !i.by && !!i.s===s).length;
+  while (live(false) < (state.itemN||6)) { list.push(newItem(now, list, false)); changed = true; }
+  while (live(true) < Math.ceil((state.itemN||6)/4)) { list.push(newItem(now, list, true)); changed = true; }
+  const o = {};
+  if (changed) o.items = list;
+  if (t.exit && state.goal > 0 && teamScore() >= state.goal && (!state.exit || !inZone(state.exit, cur))) {
+    const p = randomSpot(Math.min(times().end, now+300000)), at = inZone(p, cur) ? p : randomSpot(now);
+    o.exit = { lat:at.lat, lng:at.lng, n:((state.exit||{}).n|0)+1 };
+  }
+  if (Object.keys(o).length) patchState(o);
+}
+function onModEvent(e){
+  const t = theme(); if (!t || !running()) return;
+  if (e.type==='pick' && isHost()) {
+    const it = (state.items||[]).find(i => i.id===e.item); if (!it || it.by) return;
+    if (roleOf(e.by) !== (it.s ? 'seeker' : 'runner')) return;
+    patchState({ items: state.items.map(i => i===it ? { ...i, by:e.by, at:Date.now() } : i) }); tick();
+  } else if (e.type==='escape') {
+    if (isHost() && state.exit && !(state.escaped||[]).includes(e.by)) patchState({ escaped:[...(state.escaped||[]), e.by] });
+    if (e.by!==myId) toast(((players.get(e.by)||{}).name || 'Pakenija')+' pääsi pakoon! '+(t.exit ? t.exit[0] : ''));
+  } else if (e.type==='shield' && e.by===myId) {
+    const n = (players.get(e.target)||{}).name || 'Pakenija';
+    toast(e.grace ? n+' on vielä suojassa hetken kiinnioton jälkeen.' : n+' käytti suojan: '+t.rw.shield.join(' ')+'. Hän on turvassa minuutin.'); buzz([80,60,80]);
+  }
+}
+
+// --- player: collecting, mini-games, escaping ---
+const chime = () => { tone(880, 90); tone(1320, 140, 0.1); };
+const myItems = me => (state.items||[]).filter(i => !i.by && !!i.s===(me==='seeker'));
+const itemIcon = i => { const t = theme(); return i.s ? t.seekItem[0] : i.k==='h' ? t.hack[0] : i.k==='p' ? t.rw[i.rw][0] : t.item[0]; };
+function claim(id){ const last = claims.get(id) || 0; if (Date.now()-last < 3000) return; claims.set(id, Date.now()); pub('ev', { type:'pick', by:myId, item:id, t:Date.now() }); }
+function grant(it, now){ // the host has confirmed that this one is mine
+  const t = theme(); mod.got.push(it.id); let msg = '';
+  if (it.s) { mod.beep++; msg = t.seekItem.join(' ')+': yksi piippaus lisää!'; }
+  else {
+    const p = itemPts(it), r = it.rw;
+    if (r==='shield') mod.shield++; else if (r==='radar') mod.radar++; else if (r==='ghost') mod.ghost = Math.max(revealIdx(now), mod.ghost) + 1;
+    msg = (p ? (it.k==='h' ? t.hack[0]+' '+t.hack[1] : t.item[0]+' '+t.item[1])+' +'+p : '')+(r && t.rw[r] ? (p ? '. ' : '')+t.rw[r].join(' ')+': '+REWARD_TXT[r]+'.' : '');
+  }
+  saveMod(); send(); chime(); buzz([80,40,160]); toast(msg);
+}
+function useShield(by){
+  mod.shield--; mod.grace = Date.now()+GRACE_MS; saveMod(); buzz([100,60,100,60,300]); chime();
+  pub('ev', { type:'shield', by, target:myId, t:Date.now() }); toast(theme().rw.shield.join(' ')+' pelasti sinut! Olet turvassa minuutin, juokse!');
+}
+function dropPoints(by){ // caught in a points game: half of the points change hands and the game goes on
+  const n = Math.ceil(scoreOf(myId)/2); mod.lost += n; mod.to = { ...mod.to, [by]:(mod.to[by]||0)+n }; mod.grace = Date.now()+GRACE_MS; saveMod(); send();
+  pub('ev', { type:'caught', by, target:myId, lost:n, t:Date.now() }); toast('Jäit kiinni ja menetit '+theme().item[0]+' '+n+'. Olet turvassa minuutin, jatka!');
+}
+let introFor = -1, exitSeen = 0;
+function showIntro(me){
+  const t = theme(), r = me==='seeker' ? t.seek : t.run, nm = r[1].split(' ')[0];
+  $('introE').textContent = r[0]; $('introT').textContent = 'Olet '+nm;
+  $('introL').textContent = ''; for (const s of me==='seeker' ? t.seekTxt : t.runTxt) { const li = document.createElement('li'); li.textContent = s; $('introL').append(li); }
+  $('introModal').style.display = 'flex'; clearTimeout(showIntro.h); showIntro.h = setTimeout(() => $('introModal').style.display = 'none', 20000);
+}
+$('introOk').addEventListener('click', () => $('introModal').style.display = 'none');
+function modTick(now){
+  const t = theme(), me = roleOf(myId);
+  document.body.dataset.theme = t ? state.theme : '';
+  renderThemeCard(t);
+  if (!t || !running() || !mod) { $('modBox').style.display = 'none'; closeHack(); drawItems(null, now); if (!running()) $('introModal').style.display = 'none'; return; }
+  hostMod(now);
+  if (introFor !== state.startAt && (me==='runner' || me==='seeker')) { introFor = state.startAt; exitSeen = 0; if (now < times().t0 + 5000) showIntro(me); }
+  for (const i of state.items||[]) if (i.by===myId && !mod.got.includes(i.id)) grant(i, now);
+  const R = state.itemR||20, active = me==='runner' || (me==='seeker' && now >= times().t0), fresh = myPos && now-lastFixAt < 20000;
+  let near = null, nd = Infinity, station = null;
+  if (active && myPos) for (const i of myItems(me)) {
+    const d = dist(myPos, i); if (d < nd) { nd = d; near = i; }
+    if (fresh && d <= R) { if (i.k==='h') station = station || i; else claim(i.id); }
+  }
+  if (hack) {
+    const it = (state.items||[]).find(i => i.id===hack.id);
+    if (me!=='runner' || !it || it.by) closeHack(it && it.by!==myId ? 'Joku ehti ensin.' : it ? '' : 'Paikka siirtyi muualle.');
+    else if (hack.done) claim(it.id);
+    else if (myPos && dist(myPos, it) > R+15) closeHack('Menit liian kauas.');
+  }
+  if (state.exit && state.exit.n !== exitSeen) { const first = !exitSeen; exitSeen = state.exit.n; toast(t.exit.join(' ')+(first ? ' on saapunut! Se näkyy kaikkien kartalla.' : ' siirtyi uuteen paikkaan.')); buzz([200,100,200,100,400]); chime(); }
+  if (state.exit && me==='runner' && fresh && dist(myPos, state.exit) <= R) {
+    mod.esc = true; saveMod(); send(); pub('ev', { type:'escape', by:myId, t:now }); toast(t.exit[0]+' Pääsit pakoon!'); buzz([200,80,200,80,600]); chime();
+  }
+  drawItems(t, now); renderModBox(t, me, near, nd, station, now);
+}
+function renderThemeCard(t){
+  const show = !!t && state.phase==='lobby', key = show ? state.theme : '', c = $('themeCard');
+  c.style.display = show && !isHost() ? 'block' : 'none';
+  if (c.dataset.k === key) return; c.dataset.k = key; c.textContent = ''; if (!show) return;
+  const h = document.createElement('b'); h.textContent = t.e+' '+t.n; const p = document.createElement('p'); p.textContent = t.sub; c.append(h, p);
+  for (const [r, lines] of [[t.run, t.runTxt],[t.seek, t.seekTxt]]) {
+    const nm = r[1].split(' ')[0], d = document.createElement('div'), s = document.createElement('b'); s.textContent = r[0]+' '+nm[0].toUpperCase()+nm.slice(1); d.append(s);
+    for (const l of lines) { const x = document.createElement('div'); x.textContent = l; d.append(x); } c.append(d);
+  }
+}
+function renderModBox(t, me, near, nd, station, now){
+  const box = $('modBox'); box.style.display = me==='out' ? 'none' : 'flex'; const chips = [];
+  if (t.win==='points') chips.push([t.item[0]+' '+scoreOf(myId), 'big']);
+  else if (state.goal > 0) chips.push([(t.goalE || t.hack[0] && t.item[0])+' '+Math.min(teamScore(), state.goal)+'/'+state.goal, 'big']);
+  if (me==='safe') chips.push([t.exit[0]+' Olet turvassa', '']);
+  if (state.exit && me!=='safe' && myPos) chips.push([t.exit[0]+' '+fmtDist(dist(myPos, state.exit)), 'exit']);
+  if (near) chips.push([itemIcon(near)+' '+fmtDist(nd), '']);
+  if (me==='runner') {
+    if (mod.shield > 0) chips.push([t.rw.shield[0]+' '+mod.shield, 'pw']);
+    if (mod.ghost > 0 && revealIdx(now) <= mod.ghost && (liveReveal(now) || revealIdx(now) < mod.ghost)) chips.push([t.rw.ghost[0]+' piilossa', 'pw']);
+    if (mod.grace > now) chips.push(['🛡️ '+mmss(mod.grace-now), 'pw']);
+  }
+  const key = JSON.stringify(chips); if (box.dataset.k !== key) { box.dataset.k = key; box.textContent = ''; for (const [s,c] of chips) { const e = document.createElement('span'); e.className = c; e.textContent = s; box.append(e); } }
+  const b = $('hackBtn'); b.style.display = station && !hack ? 'flex' : 'none';
+  if (station) { b.dataset.id = station.id; b.textContent = t.hack[0]+' '+t.hack[2]; }
+}
+function drawItems(t, now){
+  const me = t ? roleOf(myId) : '', marks = [];
+  if (t && (me==='runner' || me==='seeker')) for (const i of myItems(me)) marks.push([i.lat, i.lng, itemIcon(i), i.k==='h' ? 'hk' : i.k==='p' ? 'pw' : '']);
+  if (t && me==='seeker') for (const i of state.items||[]) if (i.k==='h' && i.by && now-i.at < NOISE_MS) marks.push([i.lat, i.lng, '🚨', 'noise']);
+  if (t && state.exit) marks.push([state.exit.lat, state.exit.lng, t.exit[0], 'exit']);
+  const key = JSON.stringify(marks); if (key===modLayerKey) return; modLayerKey = key;   // redrawn only on change, so the icons don't flicker
+  if (modLayer) { map.removeLayer(modLayer); modLayer = null; }
+  if (marks.length) modLayer = L.layerGroup(marks.map(([a,b,e,c]) => { const s = c==='exit' ? 52 : c==='hk' ? 42 : 34;
+    return L.marker([a,b], { interactive:false, keyboard:false, zIndexOffset: c==='exit' ? 500 : -100, icon:L.divIcon({ className:'', iconSize:[s,s], iconAnchor:[s/2,s/2], html:'<div class="it '+c+'">'+e+'</div>' }) }); })).addTo(map);
+}
+
+// --- mini-games: repeat a sequence of symbols, or tap numbers in order ---
+function closeHack(msg){ if (!hack) return; clearTimeout(hack.h); hack = null; $('hackModal').style.display = 'none'; if (msg) toast(msg); }
+function hackWon(){ hack.done = true; $('hackMsg').textContent = '✅'; for (const b of $('hackGrid').children) b.disabled = true; chime(); claim(hack.id); }
+function openHack(id){
+  const t = theme(), kind = t.hack[3], len = state.hackLen||4, g = $('hackGrid'), me = hack = { id, kind, done:false, h:0, pos:0 };
+  $('hackT').textContent = t.hack[0]+' '+t.hack[2]; $('hackModal').style.display = 'flex'; g.textContent = ''; g.className = kind;
+  const later = (f, ms) => { me.h = setTimeout(() => { if (hack===me) f(); }, ms); };
+  const btn = (txt, f) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = txt; b.addEventListener('click', () => { if (hack===me && !me.done) f(b); }); g.append(b); return b; };
+  const flash = (b, c, ms) => { b.classList.add(c); setTimeout(() => b.classList.remove(c), ms); };
+  if (kind==='order') {
+    const nums = Array.from({ length: Math.min(12, len+5) }, (_, i) => i+1); for (let i = nums.length-1; i > 0; i--) { const j = Math.floor(Math.random()*(i+1)); [nums[i], nums[j]] = [nums[j], nums[i]]; }
+    $('hackMsg').textContent = 'Napauta 1, 2, 3… järjestyksessä';
+    const bs = nums.map(n => btn(n, b => {
+      if (n === me.pos+1) { me.pos++; b.classList.add('ok'); tone(500+n*60, 60); if (me.pos===nums.length) hackWon(); }
+      else if (n > me.pos) { me.pos = 0; bs.forEach(x => x.classList.remove('ok')); flash(b, 'bad', 400); buzz(200); $('hackMsg').textContent = 'Väärin, aloita ykkösestä'; }
+    }));
+  } else {
+    let seq = [], listen = false;
+    const bs = t.sy.map((s, i) => btn(s, b => {
+      if (!listen) return; flash(b, 'on', 200); tone(500+i*150, 100);
+      if (seq[me.pos]===i) { if (++me.pos===seq.length) { listen = false; hackWon(); } }
+      else { listen = false; flash(b, 'bad', 500); buzz(200); $('hackMsg').textContent = 'Väärin, katso uudelleen'; later(play, 1200); }
+    }));
+    const play = () => {
+      seq = Array.from({ length:len }, () => Math.floor(Math.random()*bs.length)); me.pos = 0; $('hackMsg').textContent = 'Katso…';
+      const step = i => { if (i===seq.length) { listen = true; $('hackMsg').textContent = 'Toista samassa järjestyksessä'; return; } flash(bs[seq[i]], 'on', 450); tone(500+seq[i]*150, 200); later(() => step(i+1), 700); };
+      later(() => step(0), 700);
+    };
+    play();
+  }
+}
+$('hackBtn').addEventListener('click', () => { if (theme() && running() && roleOf(myId)==='runner') { openHack($('hackBtn').dataset.id); tick(); } });
+$('hackX').addEventListener('click', () => closeHack());
 
 // ---------- task mode ----------
 let taskSpots = [], spotLayer = null, taskLayer = null, placingTask = false, pendingTaskPos = null, myTasks = new Set(), seekTasksUsed = 0;
@@ -1702,7 +2098,7 @@ $('leave').addEventListener('click', () => {
 });
 
 // Test hook: lets an automated test move the game clock forward on this phone only.
-window.__hp = { get state(){ return state; }, zoneAt, bearing: () => map.getBearing(), map: () => map, shift(ms){ if (running()) { state = { ...state, startAt: state.startAt - ms }; tick(); } } };
+window.__hp = { get state(){ return state; }, get mod(){ return mod; }, get hack(){ return hack; }, zoneAt, bearing: () => map.getBearing(), map: () => map, shift(ms){ if (running()) { state = { ...state, startAt: state.startAt - ms }; tick(); } } };
 }
 </script>
 </body>
