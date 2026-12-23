@@ -103,7 +103,7 @@ const hash = s => { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + 
 // --- arrows at the edge of the screen towards what matters but isn't in view ---
 export function arrows(){
   const box = document.getElementById('edge'), m = stage.map; if (!box || !m) return; if (!running()) { box.textContent = ''; return; }
-  const W = box.clientWidth, H = box.clientHeight, p = stage.pad, T = p.top + 18, B = H - Math.max(120, p.bottom - 16), L = 24, R = W - 24, my = gps.pos, keep = new Set();
+  const W = box.clientWidth, H = box.clientHeight, p = stage.pad, T = p.top + 18, B = H - Math.max(120, p.bottom - 16), L = 27, R = W - 27, my = gps.pos, keep = new Set();
   for (const t of stage.targets) {
     let [x, y] = m.px(t); const cx = W / 2, cy = (T + B) / 2, dx = x - cx, dy = y - cy; const vis = x > L && x < R && y > T && y < B; let e = box.querySelector(`[data-id="${t.id}"]`); if (vis) { if (e) e.remove(); continue; }
     keep.add(t.id); if (!e) { e = document.createElement('div'); e.className = 'arw'; e.dataset.id = t.id; box.append(e); } const k = Math.min(Math.abs(dx) > 1 ? ((dx > 0 ? R : L) - cx) / dx : 99, Math.abs(dy) > 1 ? ((dy > 0 ? B : T) - cy) / dy : 99), ax = cx + dx * k, ay = cy + dy * k, h = `<i></i>${t.html || icon(t.ic, 26)}<b>${my ? fmtDist(dist(my, t)) : ''}</b>`; if (e._h !== h) { e.innerHTML = h; e._h = h; }

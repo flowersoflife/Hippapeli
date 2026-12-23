@@ -1,7 +1,7 @@
 // Keeps one whole version of the game on the phone, so that it opens at once and without a connection, and so that files of two versions
 // never get mixed. tools/release.mjs writes the version and the list of files, with their checksums, between the marks.
 const { v, files } = /*list*/{
- "v": "5d55f791b697",
+ "v": "19f95b4d5255",
  "files": {
   "app/bots.js": "fd94b3f2a96a",
   "app/game.js": "c544fc855271",
@@ -29,7 +29,7 @@ const { v, files } = /*list*/{
   "app/record.js": "2eeabd5a53bb",
   "app/settings.js": "32f856b93085",
   "app/sound.js": "2bceb87e7aac",
-  "app/stage.js": "92ac5e5bb456",
+  "app/stage.js": "6c081138eb41",
   "app/store.js": "f825b94dbeef",
   "app/ui/chat.js": "0dc12012dc92",
   "app/ui/drawer.js": "eb645f80529a",
@@ -258,10 +258,10 @@ const { v, files } = /*list*/{
   "assets/icons/zombie.webp": "0877f6af6931",
   "css/base.css": "831bbf14162b",
   "css/end.css": "1e0bfe2a4a7a",
-  "css/hud.css": "a7ba1149f789",
+  "css/hud.css": "3e83d2a26885",
   "css/mini.css": "a9c3f1463e0e",
   "css/modes.css": "73e06efe48b1",
-  "css/play.css": "e5d9f820232f",
+  "css/play.css": "ce30e556eb11",
   "css/screens.css": "2e429d828765",
   "lib/maplibre-gl-worker.mjs": "fd8b754fbcb0",
   "lib/maplibre-gl.css": "f93fe18e5d97",
@@ -270,7 +270,7 @@ const { v, files } = /*list*/{
   "lib/preact.js": "72284e8e9079",
   "lib/qrcode.js": "ea91d7118a53",
   "manifest.webmanifest": "9781def2a25d",
-  "index.html": "3b4d10793c57"
+  "index.html": "4f083487696b"
  }
 }/*list*/;
 const NAME = 'hippapeli-' + v, base = new URL('./', self.location).href;
