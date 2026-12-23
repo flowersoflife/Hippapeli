@@ -44,4 +44,3 @@ export default {
     if (f.k === 'flash') { sfx('laser'); if (mine) { buzz(60); document.querySelector('.play')?.animate([{ background: '#fff' }, { background: '#fff0' }], 420); toast('torch', 'Karkotit ' + f.n + (f.n === 1 ? ' haamun' : ' haamua'), 'good'); } } if (f.k === 'got' && mine) { sfx('power'); toast(RW[f.w][0], RW[f.w][1] + ': ' + RW[f.w][2]); }
   },
 };
-void dist; void Chip; void Ic;

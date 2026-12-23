@@ -13,6 +13,7 @@ import { Drawer } from './drawer.js';
 import { Chat } from './chat.js';
 import { Mini } from './mini.js';
 import { Motes } from './motes.js';
+import { Tasks } from './task.js';
 
 // A round button: big for what matters most right now. cd = {left, of} draws a loading ring.
 export function Act({ a, s = a.main ? 98 : 66 }){
@@ -54,7 +55,7 @@ export function Play(){
       <div class="hud-r"><${Round} i="menu" label="Valikko" onClick=${() => setSheet('menu')} />${st.o.chat === 'on' ? html`<${Round} i="chat" label="Keskustelu" n=${S.unread || 0} onClick=${() => setSheet('chat')} />` : null}${stage.free ? html`<${Round} i="locate" c="on" label="Takaisin minuun" onClick=${() => stage.map && stage.map.recentre()} />` : null}</div></div>
     <div class="hud-low" ref=${low}><div class="hud-bl"><${Bag} list=${bag} />${S.practice ? html`<${Stick} />` : null}</div><div class="hud-br">${side.length ? html`<div class="acts">${side.map(a => html`<${Act} key=${a.id} a=${a} />`)}</div>` : null}${main.map(a => html`<${Act} key=${a.id} a=${a} />`)}</div></div>
     ${!S.online && !S.practice ? html`<div class="offline"><${Li} n="live" s=${18} />Yhteys katkesi, yritetään uudelleen</div>` : null}
-    ${H.Over ? html`<${H.Over} v=${v} />` : null}<${Mini} /><${Claim} v=${v} />
+    ${H.Over ? html`<${H.Over} v=${v} />` : null}<${Mini} /><${Tasks} /><${Claim} v=${v} />
     ${!intro && pre > 0 && pre < 6 ? html`<div class="count3" key=${pre}>${pre}</div>` : null}${intro ? html`<${Intro} v=${v} close=${() => setSeen(st.startAt)} />` : null}
     ${sheet === 'menu' ? html`<${Drawer} close=${() => setSheet('')} />` : null}${sheet === 'chat' ? html`<${Chat} close=${() => setSheet('')} />` : null}</div>`;
 }

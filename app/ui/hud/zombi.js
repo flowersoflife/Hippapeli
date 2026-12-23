@@ -52,4 +52,3 @@ export default {
   },
 };
 const pt = p => ({ lat: p.lat, lng: p.lng });
-void Bar; void Ring; void emit; void Chip;

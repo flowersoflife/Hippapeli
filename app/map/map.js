@@ -88,10 +88,10 @@ export class GameMap {
     this.raf = 0; let more = false;
     for (const [id, g] of this.glides) { const m = this.marks.get(id), f = Math.min(1, (now - g.t) / g.ms); if (!m) { this.glides.delete(id); continue; } m.at = { lat: mix(g.from.lat, g.to.lat, f), lng: mix(g.from.lng, g.to.lng, f) }; m.mk.setLngLat([m.at.lng, m.at.lat]); if (f >= 1) this.glides.delete(id); else more = true; }
     if (this.follow && this.cam && this.target && now > (this.busy || 0)) {
-      const c = this.cam, t = this.target, k = .075, db = (((t.b || 0) - c.b + 540) % 360) - 180, far = dist(c, t); if (far > 400) { c.lat = t.lat; c.lng = t.lng; }
+      const c = this.cam, t = this.target, k = 1 - Math.pow(.925, Math.min(12, (now - (this.last || now)) / 16.7 || 1)), db = (((t.b || 0) - c.b + 540) % 360) - 180, far = dist(c, t); if (far > 400) { c.lat = t.lat; c.lng = t.lng; }
       if (far > .12 || Math.abs(db) > .3) { c.lat = mix(c.lat, t.lat, k); c.lng = mix(c.lng, t.lng, k); c.b += db * k; this.apply(); more = true; }
     } else if (this.busy && now < this.busy) more = true;
-    if (more) this.wake();
+    this.last = more ? now : 0; if (more) this.wake();
   }
   px(p){ const q = this.map.project([p.lng, p.lat]); return [q.x, q.y]; }
   at(x, y){ const q = this.map.unproject([x, y]); return { lat: q.lat, lng: q.lng }; }

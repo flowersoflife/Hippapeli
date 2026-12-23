@@ -72,4 +72,3 @@ export default {
     if (f.k === 'again') { sfx('lose'); banner('volcano', 'Liian moni jäi laavaan', 'Taso ' + f.n + ' uudelleen', 'bad', 1900); } if (f.k === 'raft') { sfx('freeze'); if (mine) banner('ice', 'Jäälautta!', 'Pysy siinä', 'good', 1300); } if (f.k === 'gameover') sfx('lose');
   },
 };
-void Chip; void useRef; void gps; void LEVELS;

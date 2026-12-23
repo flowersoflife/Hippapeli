@@ -154,7 +154,7 @@ export function newGame(lobby, ids, w){
 function finish(st, w){
   const M = MODES[st.mode], c = new Ctx(st, w), r = M.result(c);
   st.phase = 'end'; st.endAt = w.now;
-  st.res = { ...r, ...(st.stop && !M.tally ? { win: [], side: 'none', title: 'Peli päättyi kesken', sub: 'Pelinjohtaja lopetti pelin.' } : {}), rows: r.rows || [], aw: awards(st, w, M) }; delete st.stop;
+  st.res = { ...r, ...(st.stop && (!M.tally || M.coop) ? { win: [], side: 'none', title: 'Peli päättyi kesken', sub: 'Pelinjohtaja lopetti pelin.' } : {}), rows: r.rows || [], aw: awards(st, w, M) }; delete st.stop;
 }
 // Who did what best. Each mode lists its own titles; the longest run is always among them.
 function awards(st, w, M){

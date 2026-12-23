@@ -40,4 +40,3 @@ export default {
     if (f.k === 'beep') { if (f.to === me) { siren(f.sec); toast('bell', 'Piippari! Puhelimesi soi, juokse!', 'bad'); } else if (f.by === me) { sfx('siren'); toast('bell', 'Lähin pakenija piippaa. Kuuntele!', 'good'); } }
   },
 };
-export { dist };

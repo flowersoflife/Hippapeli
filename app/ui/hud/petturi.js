@@ -51,4 +51,3 @@ export default {
     if (f.k === 'alarm') { sfx('siren'); buzz([200, 80, 200]); speak('Hälytys'); banner('siren', 'Hälytys!', 'Joku ehtiköön paikalle, tai menetätte 2 tehtävää', 'bad'); } if (f.k === 'alarmok') { sfx('win'); toast('check', n(f.by) + ' sammutti hälytyksen', 'good'); } if (f.k === 'alarmfail') { sfx('lose'); toast('siren', 'Hälytystä ei sammutettu: 2 tehtävää meni pilalle', 'bad'); } if (f.k === 'dark' && v.role !== 'out') { sfx('dark'); banner('moon', 'Valot sammuivat', 'Näet vain aivan lähelle', 'bad', 1700); }
   },
 };
-void Ring; void isBot;

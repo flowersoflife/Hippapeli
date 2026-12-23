@@ -8,6 +8,7 @@ import { openMap, loadMap, stage } from './stage.js';
 import { store } from './store.js';
 import { Play } from './ui/play.js';
 import { End } from './ui/end.js';
+import { Update } from './ui/update.js';
 import './ui/say.js';
 
 const app = document.getElementById('app'), ui = document.getElementById('ui');
@@ -23,7 +24,7 @@ function App(){
   if (scr === 'lobby') return html`<${Lobby} gallery=${id => setPage({ how: 'change', id })} />`;
   return scr === 'run' ? html`<${Play} />` : html`<${End} />`;
 }
-render(html`<${App} />`, ui);
+render(html`<${App} /><${Update} />`, ui);
 on('fix', p => { if (!S.practice && p.acc < 80 && Math.random() < .1) store.set('at', { lat: +p.lat.toFixed(5), lng: +p.lng.toFixed(5) }); });
 setTimeout(() => loadMap().catch(() => {}), 1500);   // the map is big, so it is fetched while the player is still choosing
 if (/^(localhost|127\.)/.test(location.hostname)) Object.assign(window, { S, stage });

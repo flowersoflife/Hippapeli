@@ -36,4 +36,3 @@ export default {
     if (f.k === 'brave') { if ((f.by || f.id || f.to) === me) { sfx('power'); buzz(60); banner('fist', 'Rohkeus palkitaan!', 'Sait kilven', 'good', 1500); } } if (f.k === 'heart' && mine) { sfx('heal'); toast('heart', 'Sait elämän!', 'good'); } if (f.k === 'outbomb') f.id === me ? banner('bomb', 'Olit rajan ulkona', 'Pommi siirtyi sinulle', 'bad') : toast('bomb', n(f.id) + ' meni rajan yli ja sai pommin'); if (f.k === 'got' && mine) { sfx('power'); buzz(25); toast(RW[f.w][0], RW[f.w][1] + ': ' + RW[f.w][2]); } if (f.k === 'used' && mine) sfx('whoosh');
   },
 };
-void Hearts; void nameOf;

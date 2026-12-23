@@ -48,4 +48,3 @@ export default {
     if (f.k === 'used' && mine) { sfx(f.w === 'tank' ? 'heal' : 'scan'); buzz(20); }
   },
 };
-void clamp;
