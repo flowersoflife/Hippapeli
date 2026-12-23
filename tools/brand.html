@@ -1,0 +1,22 @@
+<!doctype html><meta charset="utf-8"><title>Hippapeli: kuvake ja jakokuva</title>
+<!-- The app icon and the picture that a shared link shows. tools/brand.mjs photographs these into assets/brand/. -->
+<style>
+@font-face{font-family:Russo;src:url(../assets/fonts/russo.woff2)}@font-face{font-family:Barlow;font-weight:700;src:url(../assets/fonts/barlow-700.woff2)}
+*{box-sizing:border-box}body{margin:0;background:#888;display:grid;gap:30px;padding:30px;justify-items:start}
+.ic{position:relative;width:512px;height:512px;overflow:hidden;background:radial-gradient(circle at 50% 42%,#127a51 0,#0b4a33 38%,#06251a 74%,#04160f 100%)}.ic.round{border-radius:116px}
+.ic i{position:absolute;left:50%;top:50%;border-radius:50%;translate:-50% -50%;border:5px solid #3fffa0}.ic .a{width:470px;height:470px;opacity:.5}.ic .b{width:318px;height:318px;opacity:.38}.ic .c{width:160px;height:160px;opacity:.3}
+.ic .sw{width:470px;height:470px;border:0;background:conic-gradient(from 48deg,#3fffa000 0 70%,#3fffa0b0 99.500%,#3fffa000);-webkit-mask:radial-gradient(#000 69%,#0000 70%)}
+.ic img{position:absolute;filter:drop-shadow(0 14px 12px #0009)}.ic .run{width:352px;left:78px;top:84px}.ic .dot{left:372px;top:112px;width:42px;height:42px;background:#ffb703;border:7px solid #fff;box-shadow:0 0 34px 8px #ffb703}
+.ic.full .in{position:absolute;inset:0;scale:.8}
+.sh{position:relative;width:1200px;height:630px;overflow:hidden;background:radial-gradient(circle at 73% 50%,#127a51 0,#0a4530 30%,#06251a 60%,#04140e 100%);color:#fff;font-family:Barlow;font-weight:700}
+.sh i{position:absolute;left:868px;top:315px;border-radius:50%;translate:-50% -50%;border:4px solid #3fffa0}.sh .a{width:700px;height:700px;opacity:.28}.sh .b{width:500px;height:500px;opacity:.36}.sh .c{width:290px;height:290px;opacity:.42}
+.sh .sw{width:700px;height:700px;border:0;background:conic-gradient(from 40deg,#3fffa000 0 70%,#3fffa08a 99.600%,#3fffa000);-webkit-mask:radial-gradient(#000 69%,#0000 70%)}
+.sh h1{position:absolute;left:64px;top:182px;margin:0;font:400 98px/1 Russo;letter-spacing:.02em;text-shadow:0 0 44px #3fffa088,0 7px 0 #0a5a3c;z-index:3}.sh p{position:absolute;left:70px;top:312px;margin:0;font-size:38px;line-height:1.25;color:#c8ffe4;z-index:3}
+.sh b{position:absolute;left:70px;top:440px;padding:15px 30px 17px;border-radius:22px;background:linear-gradient(#ffd95c,#ffb703);color:#241700;font:400 34px/1 Russo;box-shadow:0 7px 0 #9a6100;z-index:3}
+.sh img{position:absolute;translate:-50% -50%;filter:drop-shadow(0 12px 12px #000a)}
+</style>
+<div class="ic round" id="icon"><i class="sw"></i><i class="a"></i><i class="b"></i><i class="c"></i><i class="dot"></i><img class="run" src="../assets/icons/runner.webp"></div>
+<div class="ic full" id="mask"><div class="in"><i class="sw"></i><i class="a"></i><i class="b"></i><i class="c"></i><i class="dot"></i><img class="run" src="../assets/icons/runner.webp"></div></div>
+<div class="ic" id="touch"><i class="sw"></i><i class="a"></i><i class="b"></i><i class="c"></i><i class="dot"></i><img class="run" src="../assets/icons/runner.webp"></div>
+<div class="sh" id="share"><i class="sw"></i><i class="a"></i><i class="b"></i><i class="c"></i><h1>HIPPAPELI</h1><p>Kymmenen ulkopeliä,<br>yksi linkki</p><b>PELAA PUHELIMELLA</b>
+<img src="../assets/icons/runner.webp" width="236" style="left:868px;top:318px"><img src="../assets/icons/volcano.webp" width="128" style="left:1086px;top:176px"><img src="../assets/icons/zombie.webp" width="126" style="left:1112px;top:420px"><img src="../assets/icons/ghost.webp" width="116" style="left:742px;top:112px"><img src="../assets/icons/bomb.webp" width="104" style="left:876px;top:98px"><img src="../assets/icons/rocket.webp" width="112" style="left:940px;top:540px"><img src="../assets/icons/money.webp" width="104" style="left:706px;top:500px"></div>

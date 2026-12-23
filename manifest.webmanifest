@@ -1,0 +1,19 @@
+{
+  "name": "Hippapeli",
+  "short_name": "Hippapeli",
+  "description": "Kymmenen ulkopeliä puhelimelle: hippa, zombit, ryöstö, laava ja muut.",
+  "lang": "fi",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#06150f",
+  "theme_color": "#06150f",
+  "categories": ["games", "sports", "kids"],
+  "icons": [
+    { "src": "assets/brand/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "assets/brand/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "assets/brand/icon-mask.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

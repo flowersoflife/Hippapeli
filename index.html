@@ -4,15 +4,98 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <title>Hippapeli – GPS-hippa puhelimelle</title>
+<meta name="version" content="f7a9e8279af5">
 <meta name="description" content="Kymmenen ulkopeliä yhdellä linkillä: hippa, zombit, ryöstö, laava ja muut. Puhelin tietää, missä olet kartalla.">
 <meta name="theme-color" content="#06150f">
-<link rel="stylesheet" href="lib/maplibre-gl.css"><link rel="stylesheet" href="css/base.css"><link rel="stylesheet" href="css/modes.css"><link rel="stylesheet" href="css/screens.css"><link rel="stylesheet" href="css/play.css">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Hippapeli">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="fi_FI">
+<meta property="og:title" content="Hippapeli – tule mukaan!">
+<meta property="og:description" content="Kymmenen ulkopeliä yhdellä linkillä. Avaa puhelimella ja lähde juoksemaan.">
+<meta property="og:url" content="https://flowersoflife.github.io/Hippapeli/">
+<meta property="og:image" content="https://flowersoflife.github.io/Hippapeli/assets/brand/share.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="64x64" href="assets/brand/icon-64.png">
+<link rel="apple-touch-icon" href="assets/brand/icon-touch.png">
+<link rel="stylesheet" href="lib/maplibre-gl.css">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/modes.css">
+<link rel="stylesheet" href="css/screens.css">
+<link rel="stylesheet" href="css/play.css">
 <link rel="stylesheet" href="css/hud.css">
 <link rel="stylesheet" href="css/mini.css">
 <link rel="stylesheet" href="css/end.css">
+<link rel="preload" as="font" type="font/woff2" href="assets/fonts/russo.woff2" crossorigin>
+<link rel="preload" as="font" type="font/woff2" href="assets/fonts/barlow-700.woff2" crossorigin>
+<!--modules-->
+<link rel="modulepreload" href="app/main.js">
+<link rel="modulepreload" href="app/ui/kit.js">
+<link rel="modulepreload" href="lib/preact.js">
+<link rel="modulepreload" href="app/ui/lines.js">
+<link rel="modulepreload" href="app/game.js">
+<link rel="modulepreload" href="app/modes/index.js">
+<link rel="modulepreload" href="app/modes/perus.js">
+<link rel="modulepreload" href="app/geo.js">
+<link rel="modulepreload" href="app/modes/reveal.js">
+<link rel="modulepreload" href="app/modes/zombi.js">
+<link rel="modulepreload" href="app/modes/ryosto.js">
+<link rel="modulepreload" href="app/modes/avaruus.js">
+<link rel="modulepreload" href="app/modes/joulu.js">
+<link rel="modulepreload" href="app/modes/haamut.js">
+<link rel="modulepreload" href="app/util.js">
+<link rel="modulepreload" href="app/modes/vari.js">
+<link rel="modulepreload" href="app/modes/petturi.js">
+<link rel="modulepreload" href="app/modes/pommi.js">
+<link rel="modulepreload" href="app/modes/laava.js">
+<link rel="modulepreload" href="app/host.js">
+<link rel="modulepreload" href="app/bots.js">
+<link rel="modulepreload" href="app/settings.js">
+<link rel="modulepreload" href="app/net.js">
+<link rel="modulepreload" href="app/store.js">
+<link rel="modulepreload" href="app/gps.js">
+<link rel="modulepreload" href="app/ground.js">
+<link rel="modulepreload" href="app/record.js">
+<link rel="modulepreload" href="app/sound.js">
+<link rel="modulepreload" href="app/ui/start.js">
+<link rel="modulepreload" href="app/ui/scenes.js">
+<link rel="modulepreload" href="app/ui/drawer.js">
+<link rel="modulepreload" href="app/ui/update.js">
+<link rel="modulepreload" href="app/ui/gallery.js">
+<link rel="modulepreload" href="app/ui/lobby.js">
+<link rel="modulepreload" href="app/ui/settings.js">
+<link rel="modulepreload" href="app/stage.js">
+<link rel="modulepreload" href="app/ui/hud/base.js">
+<link rel="modulepreload" href="app/ui/hud/index.js">
+<link rel="modulepreload" href="app/ui/hud/perus.js">
+<link rel="modulepreload" href="app/ui/hud/zombi.js">
+<link rel="modulepreload" href="app/ui/hud/ryosto.js">
+<link rel="modulepreload" href="app/ui/hud/avaruus.js">
+<link rel="modulepreload" href="app/ui/hud/joulu.js">
+<link rel="modulepreload" href="app/ui/hud/haamut.js">
+<link rel="modulepreload" href="app/ui/hud/vari.js">
+<link rel="modulepreload" href="app/ui/hud/petturi.js">
+<link rel="modulepreload" href="app/ui/hud/pommi.js">
+<link rel="modulepreload" href="app/ui/hud/laava.js">
+<link rel="modulepreload" href="app/ui/share.js">
+<link rel="modulepreload" href="lib/qrcode.js">
+<link rel="modulepreload" href="app/ui/play.js">
+<link rel="modulepreload" href="app/ui/chat.js">
+<link rel="modulepreload" href="app/ui/mini.js">
+<link rel="modulepreload" href="app/ui/motes.js">
+<link rel="modulepreload" href="app/ui/task.js">
+<link rel="modulepreload" href="app/ui/end.js">
+<link rel="modulepreload" href="app/ui/say.js">
+<!--/modules-->
 </head>
 <body>
 <div id="app" data-mode="perus"><div id="map"></div><div id="ui"></div></div>
+<noscript><p style="padding:2em">Hippapeli tarvitsee selaimen, jossa JavaScript on käytössä.</p></noscript>
 <script type="module" src="app/main.js"></script>
 </body>
 </html>
