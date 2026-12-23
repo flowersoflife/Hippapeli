@@ -38,7 +38,7 @@ export default {
   motes: 'ember', Under: Rise,
   Top({ v }){
     const { g } = v, L = levelOf(g.lv), left = g.until - v.now, run = g.ph === 'run', hot = run && left < 9000;
-    return html`<div class="hud-p la"><div class="hud-row"><span class="lvl"><small>TASO</small><b class="fd">${g.lv}</b></span><div class="la-m"><div class="la-n"><b>${L.n}</b><${Hearts} n=${g.hp[v.me] || 0} of=${v.o.hp} s=${17} /></div><${Path} v=${v} /></div>${run || g.ph === 'flood' ? html`<div class=${cx('la-c num-f', hot && 'hot', g.ph === 'flood' && 'fl')}>${run ? mmss(left) : html`<${Ic} n="fire" s=${34} />`}</div>` : null}</div></div>`;
+    return html`<div class="hud-p la"><div class="hud-row"><span class="lvl"><small>TASO</small><b class="fd">${g.lv}</b></span><div class="la-m"><b class="la-n">${L.n}</b><div class="la-l"><${Path} v=${v} /><${Hearts} n=${g.hp[v.me] || 0} of=${v.o.hp} s=${16} /></div></div>${run || g.ph === 'flood' ? html`<div class=${cx('la-c num-f', hot && 'hot', g.ph === 'flood' && 'fl')}>${run ? mmss(left) : html`<${Ic} n="fire" s=${34} />`}</div>` : null}</div></div>`;
   },
   goal(v){
     const { g, role } = v; if (!v.on) return { ic: 'volcano', t: 'Tulivuori herää. Valmiina!', b: Math.ceil((v.t0 - v.now) / 1000) }; if (role === 'burnt') { const cp = CHECKPOINTS.find(n => n > g.lv); return { ic: 'smoke', t: v.o.together && cp ? 'Palaat peliin tasolla ' + cp + '. Kannusta muita!' : 'Kannusta muita kartalta' }; } if (g.ph === 'rest') return null; const on = inn(v);
@@ -46,7 +46,7 @@ export default {
     const t = target(v); if (g.keys) return { ic: 'gem', t: g.keys === 1 ? 'Hae kristalli!' : 'Hakekaa ' + g.keys + ' kristallia!', c: 'warn', b: t ? fmtDist(t.d) : undefined }; if (!t) return { ic: 'shake', t: 'Saaret ovat täynnä. Etsi toinen!', c: 'bad' }; return { ic: 'island', t: g.in[v.me] && g.in[v.me].half ? 'Hyvä! Nyt toiselle saarelle' : 'Juokse saarelle!', c: 'warn', b: fmtDist(t.d) };
   },
   acts(v){ const n = v.have('raft'), { g } = v; return n && g.ph === 'run' && v.role !== 'burnt' && !inn(v) ? [{ id: 'raft', main: 1, ic: 'ice', t: 'JÄÄLAUTTA', n, pulse: g.until - v.now < 6000, off: v.eff(v.me, 'raft'), go: () => act('use', { w: 'raft' }) }] : []; },
-  bag(v){ const p = pk(v), a = []; for (const k of ['boots', 'magnet', 'scope', 'time']) if (p[k]) a.push({ w: k, ic: PERKS[k].ic, t: PERKS[k].n, n: p[k], pas: 1 }); if (v.have('raft') && v.g.ph !== 'run') a.push({ w: 'raft', ic: 'ice', t: 'Lautta', n: v.have('raft'), pas: 1 }); return a; },
+  bag(v){ const p = pk(v), a = []; for (const k of ['boots', 'magnet', 'scope', 'time']) if (p[k]) a.push({ w: k, ic: PERKS[k].ic, t: { boots: 'Saappaat', time: 'Lisäaika' }[k] || PERKS[k].n, n: p[k], pas: 1 }); if (v.have('raft') && v.g.ph !== 'run') a.push({ w: 'raft', ic: 'ice', t: 'Lautta', n: v.have('raft'), pas: 1 }); return a; },
   item: (it, v) => it.k === 'key' ? { ic: 'gem', c: '#5ce1ff', s: 56, r: pk(v).magnet ? 45 : v.o.R } : null,
   ground(v){
     const { g } = v, z = S.st.zone, f = g.ph === 'run' ? clamp((v.now - g.at) / (g.until - g.at), 0, 1) : g.ph === 'flood' ? 1 : 0, L = isles(v), show = L.filter(i => seen(v, i)), rings = [], beams = [];

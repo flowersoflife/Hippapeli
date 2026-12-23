@@ -154,7 +154,7 @@ export function newGame(lobby, ids, w){
 function finish(st, w){
   const M = MODES[st.mode], c = new Ctx(st, w), r = M.result(c);
   st.phase = 'end'; st.endAt = w.now;
-  st.res = { ...r, rows: r.rows || [], aw: awards(st, w, M) };
+  st.res = { ...r, ...(st.stop && !M.tally ? { win: [], side: 'none', title: 'Peli päättyi kesken', sub: 'Pelinjohtaja lopetti pelin.' } : {}), rows: r.rows || [], aw: awards(st, w, M) }; delete st.stop;
 }
 // Who did what best. Each mode lists its own titles; the longest run is always among them.
 function awards(st, w, M){
@@ -168,7 +168,7 @@ export function hostStep(st0, w){   // one second of the game; returns the new s
   const st = { ...st0, g: clone(st0.g), items: clone(st0.items) }, M = MODES[st.mode], c = new Ctx(st, w);
   for (const id of c.ids()) if (!st.ids.includes(id)) { st.ids = [...st.ids, id]; st.names = { ...st.names, [id]: c.name(id) }; if (M.join) M.join(c, id); }
   M.tick(c);
-  if (M.over(c)) finish(st, w);
+  if (st.stop || M.over(c)) finish(st, w);
   return st;
 }
 export function hostAct(st0, w, e){

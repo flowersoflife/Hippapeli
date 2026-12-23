@@ -9,7 +9,7 @@ export const BOMBS = {
   hide: { n: 'Piilopommi', ic: 'ghost', t: 'Muut eivät näe, kenellä pommi on' },
 };
 export default {
-  id: 'pommi', n: 'Pommi', ic: 'bomb', col: '#ff8a1f', kind: 'Kaikki vastaan kaikki', tag: 'Tik, tak. Heitä se jollekin toiselle!',
+  id: 'pommi', tally: true, n: 'Pommi', ic: 'bomb', col: '#ff8a1f', kind: 'Kaikki vastaan kaikki', tag: 'Tik, tak. Heitä se jollekin toiselle!',
   min: 2, best: '4–16', size: [50, 160], rec: n => 55 + n * 6, BOMBS, BRAVE_M,
   roles: {
     safe: { n: 'Pakenija', ic: 'runner', t: 'Älä jää pommin kanssa', tips: [['bomb', 'Kartalla näkyy, missä pommi on'], ['heart', 'Räjähdys vie elämän'], ['fist', 'Uskalla lähelle: rohkeus antaa kilven']] },

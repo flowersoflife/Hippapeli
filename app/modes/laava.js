@@ -25,7 +25,7 @@ const extra = lv => { const a = ['key', 'melt', 'fake', 'move', 'dark', 'rocks']
 export const levelOf = lv => lv <= LEVELS.length ? LEVELS[lv - 1] : extra(lv);
 export const speedOf = (lv, o) => Math.min(19, (4 + 0.95 * (lv - 1)) * (o.spd || 100) / 100);   // km/h that the level asks for
 export default {
-  id: 'laava', n: 'Laava', ic: 'volcano', col: '#ff6a2b', kind: 'Tasot vaikeutuvat', tag: 'Lattia on laavaa! Kymmenen tasoa, jokainen edellistä kovempi.',
+  id: 'laava', tally: true, n: 'Laava', ic: 'volcano', col: '#ff6a2b', kind: 'Tasot vaikeutuvat', tag: 'Lattia on laavaa! Kymmenen tasoa, jokainen edellistä kovempi.',
   min: 1, best: '1–10', size: [60, 160], rec: n => 75 + n * 5, LEVELS, coop: true, fresh: true,
   roles: {
     run: { n: 'Juoksija', ic: 'runner', t: 'Ehdi saarelle ennen laavaa', tips: [['island', 'Saari ilmestyy, kun taso alkaa'], ['stopwatch', 'Kello näyttää, kuinka kovaa pitää liikkua'], ['heart', 'Laavaan jäänyt menettää sydämen']] },

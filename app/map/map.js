@@ -14,7 +14,7 @@ const WORLD = [[-84, -179], [-84, 179], [84, 179], [84, -179]];
 
 export class GameMap {
   constructor(el, { onTap, onFree, onReady } = {}){
-    this.data = { zone: EMPTY, next: EMPTY, mask: EMPTY, wall: EMPTY, paint: EMPTY, rings: EMPTY, beams: EMPTY, lines: EMPTY }; this.marks = new Map(); this.glides = new Map(); this.follow = true; this.freeAt = 0;
+    this.data = { zone: EMPTY, next: EMPTY, mask: EMPTY, wall: EMPTY, paint: EMPTY, rings: EMPTY, beams: EMPTY, lines: EMPTY, routes: EMPTY }; this.marks = new Map(); this.glides = new Map(); this.follow = true; this.freeAt = 0;
     this.lookId = 'perus'; this.base = 'theme'; this.flat = false; this.cam = null; this.target = null; this.lava = lavaLayer(); this.pad = { top: 90, bottom: 190, left: 0, right: 0 }; this.zoom = 17; this.pitch = 52;
     const m = this.map = new ml.Map({ container: el, style: this.style(), center: [24.94, 60.17], zoom: 15, pitch: 0, maxPitch: 68, attributionControl: false, fadeDuration: 0, dragRotate: true, pitchWithRotate: true, touchPitch: true, cancelPendingTileRequestsWhileZooming: true, refreshExpiredTiles: false, maxTileCacheSize: 60 });
     m.addControl(new ml.AttributionControl({ compact: true }), 'top-left'); if (m.setMissingStyleImageResolver) m.setMissingStyleImageResolver(() => null);
@@ -36,6 +36,7 @@ export class GameMap {
       { id: 'mask', type: 'fill', source: 'mask', paint: { 'fill-color': L.mask, 'fill-opacity': L.mo } },
       { id: 'zoneGlow', type: 'line', source: 'zone', paint: { 'line-color': L.line, 'line-width': 16, 'line-blur': 14, 'line-opacity': .5 } }, { id: 'zoneLine', type: 'line', source: 'zone', layout: { 'line-join': 'round' }, paint: { 'line-color': L.line, 'line-width': 3.2 } },
       { id: 'nextLine', type: 'line', source: 'next', paint: { 'line-color': ['coalesce', g('c'), L.next], 'line-width': 2.4, 'line-dasharray': [2.2, 2], 'line-opacity': .95 } },
+      { id: 'routeEdge', type: 'line', source: 'routes', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#000', 'line-width': ['+', g('w'), 3], 'line-opacity': .45 } }, { id: 'routes', type: 'line', source: 'routes', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': g('c'), 'line-width': g('w') } },
       { id: 'lines', type: 'line', source: 'lines', layout: { 'line-cap': 'round' }, paint: { 'line-color': g('c'), 'line-width': g('w'), 'line-dasharray': [.2, 2.2], 'line-opacity': .95 } },
       ...(this.flat ? [] : [{ id: 'wall', type: 'fill-extrusion', source: 'wall', paint: { 'fill-extrusion-color': L.line, 'fill-extrusion-base': g('a'), 'fill-extrusion-height': g('b'), 'fill-extrusion-opacity': .22, 'fill-extrusion-vertical-gradient': false } },
         { id: 'beams', type: 'fill-extrusion', source: 'beams', paint: { 'fill-extrusion-color': g('c'), 'fill-extrusion-base': g('a'), 'fill-extrusion-height': g('b'), 'fill-extrusion-opacity': .3, 'fill-extrusion-vertical-gradient': false } }]),
@@ -57,6 +58,7 @@ export class GameMap {
   rings(list){ this.set('rings', list.map(r => poly(r.pts || ringPts(r, r.r, r.n || 40), { c: r.c, o: r.o ?? .2, l: r.l || r.c, w: r.w ?? 2 }))); }
   beams(list){ this.set('beams', this.flat ? [] : list.flatMap(b => [0, 1, 2].map(i => poly(ringPts(b, (b.r || 3) * [1, .7, .4][i], 14), { c: b.c, a: 0, b: (b.h || 45) * [.4, .7, 1][i] })))); }
   lines(list){ this.set('lines', list.map(l => line(l.pts, { c: l.c, w: l.w || 4 }))); }
+  routes(list){ this.set('routes', list.map(l => line(l.pts, { c: l.c, w: l.w || 4 }))); }
   paint(cells){ this.set('paint', cells.map(x => poly(x.pts, { c: x.c, o: x.o, e: x.e }))); }
   setLava(d){ this.lava.set(this.map, d); if (d && this.loaded && !this.map.getLayer('lava')) this.map.addLayer(this.lava.layer, 'ringFill'); if (!d && this.map.getLayer && this.loaded && this.map.getLayer('lava')) this.map.removeLayer('lava'); }
 
@@ -80,7 +82,7 @@ export class GameMap {
   jump(){ const t = this.target; if (!t) return; this.cam = { lat: t.lat, lng: t.lng, b: t.b || 0 }; this.apply(this.zoom); }
   apply(zoom){ this.map.jumpTo({ center: [this.cam.lng, this.cam.lat], bearing: this.cam.b, pitch: this.flat ? 0 : this.pitch, ...(zoom ? { zoom } : {}), padding: this.pad }); }
   recentre(){ this.follow = true; this.onFree && this.onFree(false); if (this.target) { this.map.easeTo({ center: [this.target.lng, this.target.lat], bearing: this.target.b || 0, pitch: this.flat ? 0 : this.pitch, zoom: this.zoom, padding: this.pad, duration: 500 }); this.cam = { lat: this.target.lat, lng: this.target.lng, b: this.target.b || 0 }; this.busy = performance.now() + 520; } }
-  fit(pts, { pitch = 0, pad = 40, bearing = 0, ms = 500 } = {}){ const b = new ml.LngLatBounds(); for (const [a, o] of pts) b.extend([o, a]); this.cam = null; const p = typeof pad === 'number' ? { top: pad, bottom: pad, left: pad, right: pad } : pad; this.map.fitBounds(b, { padding: p, pitch, bearing, duration: ms, maxZoom: 18.5, essential: true }); }
+  fit(pts, { pitch = 0, pad = 40, bearing = 0, ms = 500 } = {}){ const b = new ml.LngLatBounds(); for (const [a, o] of pts) b.extend([o, a]); this.cam = null; this.map.setPadding({ top: 0, bottom: 0, left: 0, right: 0 }); const p = typeof pad === 'number' ? { top: pad, bottom: pad, left: pad, right: pad } : pad; this.map.fitBounds(b, { padding: p, pitch, bearing, duration: ms, maxZoom: 18.5, essential: true }); }
   wake(){ if (!this.raf) this.raf = requestAnimationFrame(this.loop); }
   loop(now){
     this.raf = 0; let more = false;

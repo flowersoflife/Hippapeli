@@ -29,7 +29,7 @@ export function startGps(cb){
 export function startSim(at, cb){
   stopGps(); Object.assign(gps, { on: true, sim: true, cb, pos: null, heading: null }); gps.stick.x = gps.stick.y = 0; let p = { lat: at.lat, lng: at.lng }, last = performance.now(), hd = 0; hist.length = 0; got(p.lat, p.lng, 5, 0, 0);
   gps.timer = setInterval(() => {
-    const now = performance.now(), dt = Math.min(1, (now - last) / 1000); last = now; const { x, y } = gps.stick, k = Math.min(1, Math.hypot(x, y)), v = k < 0.12 ? 0 : k * 4.45;
+    const now = performance.now(), dt = Math.min(1, (now - last) / 1000); last = now; const { x, y } = gps.stick, k = gps.still ? 0 : Math.min(1, Math.hypot(x, y)), v = k < 0.12 ? 0 : k * 4.45;
     if (v) { const dir = Math.atan2(x, -y) + (gps.mapBearing || 0) * Math.PI / 180; hd = (dir * 180 / Math.PI + 720) % 360; p = offset(p, v * dt, dir); } got(p.lat, p.lng, 5, v, hd);
   }, 250);
   gps.put = q => { p = { lat: q.lat, lng: q.lng }; hist.length = 0; got(p.lat, p.lng, 5, 0, hd); };

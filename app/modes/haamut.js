@@ -12,7 +12,7 @@ export const GHOSTS = [
 ];
 const SHADOW_M = 48;
 export default {
-  id: 'haamut', n: 'Haamut', ic: 'ghost', col: '#35e0ff', kind: 'Yhteispeli', tag: 'Oma kotikulma muuttuu haamujen sokkeloksi. Yö yöltä vaikeampi.',
+  id: 'haamut', tally: true, n: 'Haamut', ic: 'ghost', col: '#35e0ff', kind: 'Yhteispeli', tag: 'Oma kotikulma muuttuu haamujen sokkeloksi. Yö yöltä vaikeampi.',
   min: 1, best: '1–8', size: [80, 220], rec: n => 85 + n * 9, GHOSTS, coop: true, live: true,
   roles: {
     hunt: { n: 'Jahtaaja', ic: 'torch', t: 'Napatkaa kaikki haamut', tips: [['bolt', 'Kerää energiaa kartalta. Mittari täyteen!'], ['boom', 'Voiman aikana haamut pakenevat: napatkaa ne'], ['ice', 'Haamun kosketus jäädyttää, kaveri sulattaa']] },

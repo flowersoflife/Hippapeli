@@ -7,6 +7,7 @@ import { filmMark } from '../../record.js';
 import { share, hexes, turf } from '../../modes/vari.js';
 import { offset, inside } from '../../geo.js';
 const C = { r: '#ff3d5e', b: '#2f8bff' }, SIDE = { red: 'r', blue: 'b' }, pt = p => ({ lat: p.lat, lng: p.lng }), RW = { bucket: ['bucket', 'Ämpäri', 'Maalaa ison läntin'], wide: ['brush', 'Leveä suti', 'Leveämpi jälki 30 s'], lock: ['lock', 'Lukko', 'Värejänne ei voi peittää 25 s'] };
+const SPLATS = [[20, 26, 190, 12], [84, 38, 210, 130], [30, 64, 250, -20], [78, 74, 170, 60], [52, 47, 110, 200]];
 let cacheK = '', cache = [];
 function cells(v){   // the painted hexagons as outlines; made again only when the paint has changed
   const L = v.L; if (!L.G) return []; const z = v.z.cur, key = L.s + L.m + (z.k ?? 1).toFixed(3); if (key === cacheK) return cache; cacheK = key; const h = hexes(L), R = L.G.w / Math.sqrt(3) * 1.01, full = !z.pts && z.k === 1; cache = [];
@@ -33,6 +34,7 @@ export default {
   points(v){ const my = SIDE[v.role], f = v.p && nearest(v.p, v.g.fn.filter(x => x.own !== my)), a = f ? [{ id: 'f', ...pt(f), ic: 'fountain', c: C[f.own] || '#8a93a8' }] : [], t = this.target(v); if (t && t.d < 80) a.push({ id: 't', ...pt(t), ic: 'splash', c: C[my] }); return a; },
   player: (id, v) => ({ ring: C[SIDE[v.g.r[id]]], cls: v.g.wet[id] > v.now ? 'wet' : '', badge: v.g.wet[id] > v.now ? 'splash' : v.eff(id, 'wide') ? 'brush' : '' }),
   tint: v => v.g.wet[v.me] > v.now ? 'wet-' + (v.role === 'red' ? 'b' : 'r') : '',
+  Under: ({ v }) => v.g.wet[v.me] > v.now ? html`<div class="splats" style=${{ '--pc': v.role === 'red' ? C.b : C.r }}>${SPLATS.map(([x, y, s, r]) => html`<svg viewBox="0 0 200 230" style=${{ left: x + '%', top: y + '%', width: s + 'px', transform: `translate(-50%,-50%) rotate(${r}deg)` }}><path d="M97 20c18-4 22 14 36 14s26-20 38-8-8 26-2 40 26 12 26 28-20 14-24 28 14 26 4 38-22-4-30 4c-4 18-4 58-12 58s-6-40-14-50c-10 2-6 26-16 26s-6-26-16-32-26 20-40 10 6-26 0-40-34-8-36-26 24-14 28-28-20-26-10-38 24 8 36 2 14-22 32-26Z" /><circle cx="22" cy="24" r="10" /><circle cx="184" cy="186" r="12" /><circle cx="36" cy="196" r="7" /></svg>`)}</div>` : null,
   fx(f, v){
     const me = v.me, mine = f.by === me, my = SIDE[v.role], n = v.name, p = id => v.pos(id), us = f.by && v.g.r[f.by] === v.role;
     if (f.k === 'loop') { filmMark(f.t, 'spiral', p(f.by), '+' + f.n); if (mine) { sfx('fill'); buzz([30, 30, 30, 30, 90]); banner('spiral', 'Kierros täynnä!', '+' + f.n + ' ruutua', 'good', 1400); } else toast('spiral', n(f.by) + ' kiersi ' + f.n + ' ruutua', us ? 'good' : 'bad'); }

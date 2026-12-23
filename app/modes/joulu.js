@@ -4,7 +4,7 @@ import { reveal } from './reveal.js';
 const ELF = 'elf', GOAT = 'goat', SLED_MS = 40000, DOUBLE_MS = 120000;
 export const COLORS = ['#ff4d5e', '#38c96b', '#3fa7ff', '#ffc531'];
 export default {
-  id: 'joulu', n: 'Joulu', ic: 'santa', col: '#ff5a5f', kind: 'Pistekisa', tag: 'Kerää lahjat ennen muita. Varo Nuuttipukkia!',
+  id: 'joulu', tally: true, n: 'Joulu', ic: 'santa', col: '#ff5a5f', kind: 'Pistekisa', tag: 'Kerää lahjat ennen muita. Varo Nuuttipukkia!',
   min: 2, best: '3–12', size: [100, 250], rec: n => 85 + n * 12, COLORS,
   roles: {
     elf: { n: 'Tonttu', ic: 'elf', t: 'Kerää eniten lahjoja', tips: [['gift', 'Neljä eri väriä = sarja, +5 pistettä'], ['bow', 'Paketointi minipelissä: 3 pistettä'], ['snow', 'Lumipallo pysäyttää lähellä olevan']] },

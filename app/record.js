@@ -1,8 +1,9 @@
 // Remembers the game as it goes: where everybody was, for the replay at the end, and the best results on this phone.
 import { store } from './store.js';
 import { dist } from './geo.js';
-export const film = { id: 0, t0: 0, end: 0, who: new Map(), marks: [], live: [] };   // who: player -> {n, av, p: [[t, lat, lng, role], …]}
-export function filmStart(st){ Object.assign(film, { id: st.startAt, t0: st.startAt, end: 0, marks: [], live: [] }); film.who.clear(); }
+// who: player -> {n, av, p: [[t, lat, lng, role], …]}, st: what it takes to draw the border again
+export const film = { id: 0, t0: 0, end: 0, who: new Map(), marks: [], st: null };
+export function filmStart(st){ Object.assign(film, { id: st.startAt, t0: st.startAt, end: 0, marks: [], st: { zone: st.zone, o: st.o, startAt: st.startAt, endC: st.endC, path: st.path } }); film.who.clear(); }
 export function filmPos(id, p, role, now){
   if (!film.id) return; let w = film.who.get(id); if (!w) film.who.set(id, w = { n: p.n, av: p.av, p: [] }); const last = w.p[w.p.length - 1];
   if (last && now - last[0] < 1800 && last[3] === role) return; if (last && last[3] === role && now - last[0] < 15000 && dist({ lat: last[1], lng: last[2] }, p) < 1.5) return;

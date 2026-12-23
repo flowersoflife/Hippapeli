@@ -23,8 +23,13 @@ const changed = () => emit('change');
 
 // ---------- time: everybody goes by the host's clock ----------
 let skews = [];
-export const clock = () => Date.now() + (S.hosting ? hostSkew : S.skew || 0);
-let hostSkew = 0;   // a new host keeps counting by the old host's clock
+export const clock = () => (frozen || Date.now()) + (S.hosting ? hostSkew : S.skew || 0);
+let hostSkew = 0, frozen = 0, hold = false;   // a new host keeps counting by the old host's clock
+// The practice game waits while its player reads the instructions, has the menu open or looks at another app.
+export function pause(on = hold){
+  hold = on; const stop = S.practice && (on || document.hidden); if (stop === !!frozen) return;
+  if (stop) frozen = Date.now(); else { hostSkew -= Date.now() - frozen; frozen = 0; lastStep = 0; } gps.still = stop; changed();
+}
 function syncClock(hostNow){ skews.push(hostNow - Date.now()); if (skews.length > 20) skews.shift(); S.skew = Math.max(...skews); }   // the message that travelled fastest is closest to the truth
 
 export const mode = () => S.st ? MODES[S.st.mode] : null;
@@ -36,7 +41,7 @@ export const alive = (id, ms = 60000) => { const p = S.players.get(id); return !
 export const present = (ms = 45000) => [...S.players.keys()].filter(id => alive(id, ms));
 export const roleOf = id => running() || (S.st && S.st.phase === 'end') ? mode().role(S.st.g, id) : 'lobby';
 export function view(){   // what a mode needs to say who sees whom
-  const g = S.st.g, now = clock(); return { g, st: S.st, L: S.L, me: S.id, now, pos: id => { const p = S.players.get(id); return p && typeof p.lat === 'number' ? p : null; }, eff: (id, k) => (((g.eff || {})[id] || {})[k] || 0) > now, have: k => ((g.inv || {})[S.id] || {})[k] || 0 };
+  const g = S.st.g, now = clock(); return { g, st: S.st, L: S.L, me: S.id, now, pos: id => { const p = S.players.get(id); if (!p || typeof p.lat !== 'number') return null; p.id = id; return p; }, eff: (id, k) => (((g.eff || {})[id] || {})[k] || 0) > now, have: k => ((g.inv || {})[S.id] || {})[k] || 0 };
 }
 export const canSee = (id, v) => id === S.id || !running() || mode().sees(v || view(), id);
 
@@ -60,7 +65,7 @@ function track(fix){   // metres moved during the game, without the jitter of st
 
 // ---------- into and out of a room ----------
 export function setMe(n, av){ if (n !== undefined) { S.n = n.trim().slice(0, 14); store.set('name', S.n); } if (av) { S.av = av; store.set('av', av); } if (S.net) sendMe(); changed(); }
-function reset(){ S.st = null; S.players.clear(); S.L = {}; S.mem = {}; S.chat = []; S.unread = 0; S.m = 0; S.seen.clear(); S.safe = null; S.old = false; S.missing = false; skews = []; S.skew = 0; hostSkew = 0; stSeen = [0, 0]; fxQ = -1; fxGame = 0; stateRx = Date.now(); film.id = 0; forgetBots(); }
+function reset(){ frozen = 0; hold = false; hostSkew = 0; gps.still = false; S.st = null; S.players.clear(); S.L = {}; S.mem = {}; S.chat = []; S.unread = 0; S.m = 0; S.seen.clear(); S.safe = null; S.old = false; S.missing = false; skews = []; S.skew = 0; hostSkew = 0; stSeen = [0, 0]; fxQ = -1; fxGame = 0; stateRx = Date.now(); film.id = 0; forgetBots(); }
 async function connect(){
   S.net = new Net({ code: S.code, id: S.id, onMsg, onStatus: up => { S.online = up; changed(); }, onUp: () => { sendMe(); if (S.hosting && S.st) pubState(true); } }); startGps(onFix); wake(true); clearInterval(beat); beat = setInterval(tick, 1000); await S.net.start();
 }
@@ -71,9 +76,14 @@ export async function joinRoom(code){
   code = cleanCode(code); if (code.length < 4) return false; reset(); S.code = code; S.hosting = false; S.practice = false; S.screen = 'room'; S.waiting = Date.now(); remember(); changed(); await connect(); return true;
 }
 export function practice(modeId, diff, at, bots, extra = {}){   // a game against computer players: no network, no permission, a joystick instead of GPS
-  reset(); const M = MODES[modeId]; Object.assign(S, { code: 'KOKEILU', hosting: true, practice: true, screen: 'room', net: new Loop(), online: true });
+  reset(); S.trial = { modeId, diff, at, bots, extra }; const M = MODES[modeId]; Object.assign(S, { code: 'KOKEILU', hosting: true, practice: true, screen: 'room', net: new Loop(), online: true });
   S.st = { ...lobbyOf(modeId, diff), zone: { type: 'circle', lat: at.lat, lng: at.lng, r: M.rec(bots + 1) } }; Object.assign(S.st.o, { chat: 'off', head: Math.min(S.st.o.head, 8) }, extra);
-  startSim(offset(at, 12, Math.random() * 6), onFix); sendMe(); for (let i = 0; i < bots; i++) addBots(1); clearInterval(beat); beat = setInterval(tick, 1000); wake(true); Promise.race([ground(), new Promise(r => setTimeout(r, 2500))]).then(() => S.practice && S.st && S.st.phase === 'lobby' && start()); changed();
+  startSim(offset(at, 12, Math.random() * 6), onFix); sendMe(); for (let i = 0; i < bots; i++) addBots(1); clearInterval(beat); beat = setInterval(tick, 1000); wake(true); Promise.race([ground(), new Promise(r => setTimeout(r, 2500))]).then(() => { if (S.practice && S.st && S.st.phase === 'lobby') { scatter(false); start(); scatter(true); } }); changed();
+}
+function scatter(roles){   // the practice game begins with everybody in a street or a yard, and with the hunters on the other side of the area
+  const st = S.st, M = mode(), z = st.zone, ok = q => !S.safe || S.safe(q) >= 0, find = (min, max, from) => { for (let i = 0; i < 80; i++) { const q = offset(z, Math.sqrt(Math.random()) * z.r * .86, Math.random() * 2 * Math.PI), d = dist(q, from); if (d >= min * (1 - i / 90) && d <= max + i && ok(q)) return q; } };
+  if (!roles) { const q = ok(gps.pos) ? null : find(0, 15, z); if (q) gps.put(q); return; } const side = id => M.side(M.role(st.g, id)) === 'hunt', mine = side(S.id);
+  for (const id of bots()) { const foe = M.hunters && !M.teams && side(id) !== mine, q = M.coop ? find(5, 35, gps.pos) : foe ? find(Math.min(z.r, 95), 400, gps.pos) : find(15, z.r, gps.pos); if (q) Object.assign(S.players.get(id), { lat: q.lat, lng: q.lng }); }
 }
 export async function leaveRoom(){
   clearInterval(beat); const net = S.net; S.net = null; S.screen = 'start'; const was = S.practice; reset(); S.hosting = false; S.practice = false; S.code = ''; stopGps(); wake(false); store.del('last'); if (!was && location.hash) history.replaceState(null, '', location.pathname + location.search); emit('left'); changed(); if (net) await net.stop();
@@ -111,8 +121,8 @@ export function start(){
   if (!S.hosting || whyNot()) return false; const ids = present(), w = world(0); S.L = {}; S.mem = {}; const { ep, sq } = S.st, faces = Object.fromEntries(ids.map(id => [id, faceOf(id)]));
   S.st = { ...newGame(S.st, ids, w), host: S.id, ep, sq, faces, o0: S.st.o }; begun(); pubState(true); changed(); return true;
 }
-export function again(){ if (!S.hosting) return; const { zone, o, o0, hist, ep, sq, mode: m, fxn, auto } = S.st; S.st = { phase: 'lobby', host: S.id, ep, sq, mode: m, zone, o: { ...o0 || o }, hist, fxn, auto }; S.L = {}; if (S.net) S.net.pub('live', null, { retain: true }); film.id = 0; pubState(true); emit('lobby'); changed(); }
-export function stopGame(){ if (S.hosting && running()) { S.st.o = { ...S.st.o, dur: 0.001 }; S.st.startAt = Math.min(S.st.startAt, clock() - (S.st.o.head || 0) * 1000 - 1000); } }
+export function again(extra){ if (!S.hosting) return; if (S.practice) { const t = S.trial; return practice(t.modeId, t.diff, t.at, t.bots, { ...t.extra, ...extra }); } const { zone, o, o0, hist, ep, sq, mode: m, fxn, auto } = S.st; S.st = { phase: 'lobby', host: S.id, ep, sq, mode: m, zone, o: { ...o0 || o }, hist, fxn, auto }; S.L = {}; if (S.net) S.net.pub('live', null, { retain: true }); film.id = 0; pubState(true); emit('lobby'); changed(); }
+export function stopGame(){ if (S.hosting && running()) S.st.stop = 1; }
 const world = dt => ({ now: clock(), dt, players: S.players, rnd: Math.random, safe: S.safe, live: S.L, mem: S.mem ??= {} });
 function begun(){   // a new game on this phone: forget the last one
   const old = store.get('m'); S.m = old && old.at === S.st.startAt ? old.m : 0; anchor = null; S.seen.clear(); S.news = []; filmStart(S.st); emit('start'); }
@@ -126,7 +136,7 @@ function doAct(e){ if (!e || !e.by || acted.includes(e.i)) return; acted.push(e.
 // ---------- once a second ----------
 let lastStep = 0, holdUntil = 0, lastPub = 0, lastJson = '', liveAt = 0, stSeen = [0, 0], stateRx = 0, pubT = 0;
 function tick(){
-  const now = clock(); if (Date.now() - lastSent > 4000) sendMe(); else if (me()) me().rx = now;
+  if (frozen) return; const now = clock(); if (Date.now() - lastSent > 4000) sendMe(); else if (me()) me().rx = now;
   for (const [id, p] of S.players) if (p.bye && Date.now() - p.bye > 4500) { S.players.delete(id); changed(); }
   if (S.hosting) hostTick(now); else watchHost(now); if (running()) watch(now); emit('tick', now); changed();
 }
@@ -202,5 +212,5 @@ function onChat(m){
 // ---------- the screen stays on during the game ----------
 let lock = null, wants = false;
 async function wake(yes){ wants = yes; try { if (yes && !lock && document.visibilityState === 'visible' && navigator.wakeLock) { lock = await navigator.wakeLock.request('screen'); lock.addEventListener('release', () => lock = null); } else if (!yes && lock) { await lock.release(); lock = null; } } catch {} }
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && wants) { wake(true); if (S.net) sendMe(); } });
+document.addEventListener('visibilitychange', () => { pause(); if (document.visibilityState === 'visible' && wants) { wake(true); if (S.net) sendMe(); } });
 addEventListener('pagehide', () => { if (S.net && !S.practice && S.st && S.st.phase === 'lobby' && !S.hosting) S.net.pub('p/' + S.id, null, { retain: true }); });

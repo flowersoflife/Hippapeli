@@ -23,7 +23,7 @@ export function turf(L, p, ch){   // is at least half of the ground around this 
   if (!L || !L.G) return false; let n = 0, k = 0; hexes(L).forEach((h, i) => { if (L.m[i] !== '.' && Math.abs(h.lat - p.lat) < L.G.y * 2.4 && dist(h, p) <= L.G.w * 1.8) { n++; if (L.m[i] === ch) k++; } }); return n > 0 && k / n >= 0.5;
 }
 export default {
-  id: 'vari', n: 'Värisota', ic: 'palette', col: '#ff4d6d', kind: 'Joukkuepeli', tag: 'Kaksi joukkuetta, yksi kartta. Missä juokset, siellä on väriäsi.',
+  id: 'vari', tally: true, n: 'Värisota', ic: 'palette', col: '#ff4d6d', kind: 'Joukkuepeli', tag: 'Kaksi joukkuetta, yksi kartta. Missä juokset, siellä on väriäsi.',
   min: 2, best: '4–16', size: [80, 200], rec: n => 70 + n * 8, teams: true, live: true, RUSH_MS,
   roles: {
     red: { n: 'Punainen', ic: 'red', t: 'Maalatkaa kartta punaiseksi', tips: [['shoe', 'Juokseminen leventää sivellintä'], ['spiral', 'Kierrä alue ympäri, niin se täyttyy kokonaan'], ['fountain', 'Suihkulähde maalaa omistajansa puolesta']] },

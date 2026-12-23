@@ -3,7 +3,7 @@ import { S, on, nameOf, running, act } from '../game.js';
 import { HUDS } from './hud/index.js';
 import { look, WHY } from './hud/base.js';
 import { toast, banner, clearSay } from './kit.js';
-import { sfx, buzz } from '../sound.js';
+import { sfx, buzz, speak } from '../sound.js';
 on('fx', f => {
   const H = HUDS[S.st.mode]; if (!H) return;
   if (f.k === 'miss') { if (f.to === S.id) { const w = WHY[f.why] || WHY.far; sfx('bad'); buzz(40); toast(w[0], w[1], 'bad'); } return; }
@@ -13,6 +13,7 @@ on('fx', f => {
 });
 on('toast', m => toast(m.ic, m.t, m.c));
 on('start', () => { clearSay(); sfx('gong'); buzz([80, 60, 80]); });
+on('end', () => { clearSay(); const r = S.st && S.st.res; if (!r) return; const won = r.win.includes(S.id); setTimeout(() => { sfx(won ? 'win' : r.win.length ? 'lose' : 'gong'); if (won) { setTimeout(() => sfx('level'), 700); setTimeout(() => sfx('star'), 1500); } buzz(won ? [60, 50, 60, 50, 200] : [250]); speak(r.title); }, 250); });
 on('left', clearSay); on('lobby', clearSay);
 on('join', id => { if (S.st && S.st.phase === 'lobby' && !S.practice) { sfx('ok'); toast('party', nameOf(id) + ' liittyi'); } });
 on('chat', m => { sfx('msg'); if (!document.querySelector('.sheet.chat')) toast('chat', m.n + ': ' + (m.text || 'kuva')); });

@@ -12,3 +12,12 @@ export function Motes({ kind }){
     raf = requestAnimationFrame(go); return () => { cancelAnimationFrame(raf); removeEventListener('resize', fit); };
   }, [kind]); return kind ? html`<canvas class="motes" ref=${ref} aria-hidden="true"></canvas>` : null;
 }
+// Paper streamers for the winner, for a few seconds.
+export function Confetti({ c = ['#ffd23f', '#ff4d6d', '#3fa7ff', '#5dff9b', '#ffffff', '#b45cff'] }){
+  const ref = useRef(null); useEffect(() => {
+    const cv = ref.current, g = cv.getContext('2d'); if (matchMedia('(prefers-reduced-motion:reduce)').matches) return; const W = cv.width = cv.clientWidth, H = cv.height = cv.clientHeight, R = (a, b) => a + Math.random() * (b - a), t0 = performance.now(); let raf = 0, last = t0;
+    const P = Array.from({ length: 130 }, () => ({ x: R(0, W), y: R(-H * .9, -10), vx: R(-22, 22), vy: R(110, 260), w: R(6, 11), h: R(9, 17), a: R(0, 7), s: R(-6, 6), c: c[Math.floor(Math.random() * c.length)], f: R(0, 7) }));
+    const go = now => { raf = requestAnimationFrame(go); const dt = Math.min(.05, (now - last) / 1000); last = now; g.clearRect(0, 0, W, H); let any = false; for (const p of P) { p.x += (p.vx + Math.sin(now / 500 + p.f) * 34) * dt; p.y += p.vy * dt; p.a += p.s * dt; if (p.y > H + 20) { if (now - t0 < 5200) { p.y = -20; p.x = R(0, W); } else continue; } any = true; g.save(); g.translate(p.x, p.y); g.rotate(p.a); g.scale(1, Math.cos(now / 160 + p.f)); g.fillStyle = p.c; g.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); g.restore(); } if (!any) cancelAnimationFrame(raf); };
+    raf = requestAnimationFrame(go); return () => cancelAnimationFrame(raf);
+  }, []); return html`<canvas class="motes confetti" ref=${ref} aria-hidden="true"></canvas>`;
+}

@@ -23,7 +23,7 @@ let raf = 0; const redraw = () => { if (!raf) raf = requestAnimationFrame(() => 
 for (const ev of ['change', 'fix', 'live', 'ground']) on(ev, redraw); on('zone', () => { plan(); if (S.st && S.st.phase === 'lobby') setTimeout(fitZone, 30); }); on('lobby', () => { stage.sel = -1; plan(); fitZone(400); }); on('left', () => { plan(); if (stage.map) { stage.map.show([]); stage.map.zone(null); clear(); stage.map.cam = null; stage.map.target = null; stage.map.follow = true; } });
 on('prefs', k => { const m = stage.map; if (!m) return; if (k === 'base') m.setBase(prefs.base); if (k === 'view') m.setFlat(prefs.view === 'flat'); redraw(); });
 const clear = () => { const m = stage.map; m.rings([]); m.beams([]); m.lines([]); m.paint([]); m.setLava(null); };
-export function setPad(p){ const o = stage.pad; if (['top', 'bottom', 'left', 'right'].every(k => Math.abs((p[k] ?? 0) - o[k]) < 6)) return; stage.pad = { top: 0, bottom: 0, left: 0, right: 0, ...p }; if (stage.map) { stage.map.pad = stage.pad; if (S.st && S.st.phase === 'lobby') fitZone(250); else redraw(); } }
+export function setPad(p){ const o = stage.pad; if (['top', 'bottom', 'left', 'right'].every(k => Math.abs((p[k] ?? 0) - o[k]) < 6)) return; stage.pad = { top: 0, bottom: 0, left: 0, right: 0, ...p }; if (stage.map) { stage.map.pad = stage.pad; if (S.st && S.st.phase === 'lobby') fitZone(250); else { if (stage.map.cam && stage.map.follow) stage.map.apply(); redraw(); } } }
 
 function draw(){
   const m = stage.map, st = S.st; if (!m) return; if (!st) return; m.look(st.mode); m.pad = stage.pad;
