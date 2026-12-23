@@ -16,14 +16,14 @@ export class GameMap {
   constructor(el, { onTap, onFree, onReady } = {}){
     this.data = { zone: EMPTY, next: EMPTY, mask: EMPTY, wall: EMPTY, paint: EMPTY, rings: EMPTY, beams: EMPTY, lines: EMPTY, routes: EMPTY }; this.marks = new Map(); this.glides = new Map(); this.follow = true; this.freeAt = 0;
     this.lookId = 'perus'; this.base = 'theme'; this.flat = false; this.cam = null; this.target = null; this.lava = lavaLayer(); this.pad = { top: 90, bottom: 190, left: 0, right: 0 }; this.zoom = 17; this.pitch = 52;
-    const m = this.map = new ml.Map({ container: el, style: this.style(), center: [24.94, 60.17], zoom: 15, pitch: 0, maxPitch: 68, attributionControl: false, fadeDuration: 0, dragRotate: true, pitchWithRotate: true, touchPitch: true, cancelPendingTileRequestsWhileZooming: true, refreshExpiredTiles: false, maxTileCacheSize: 60 });
+    const m = this.map = new ml.Map({ container: el, style: this.style(), center: [24.94, 60.17], zoom: 15, pitch: 0, maxPitch: 68, attributionControl: false, fadeDuration: 0, dragRotate: true, pitchWithRotate: true, touchPitch: true, cancelPendingTileRequestsWhileZooming: true, refreshExpiredTiles: false, maxTileCacheSize: 60, pixelRatio: Math.min(window.devicePixelRatio || 1, 2) });
     m.addControl(new ml.AttributionControl({ compact: true }), 'top-left'); if (m.setMissingStyleImageResolver) m.setMissingStyleImageResolver(() => null);
     m.on('style.load', () => { this.loaded = true; this.push(); if (!this.told) { this.told = true; onReady && onReady(); } });
     m.on('click', e => onTap && onTap({ lat: e.lngLat.lat, lng: e.lngLat.lng }));
     const free = e => { if (e.originalEvent && this.follow && !this.locked) { this.follow = false; this.freeAt = Date.now(); onFree && onFree(true); } else if (e.originalEvent) this.freeAt = Date.now(); };
     m.on('dragstart', free); m.on('rotatestart', free); m.on('zoomend', e => { if (e.originalEvent && this.follow) this.zoom = m.getZoom(); }); m.on('pitchend', e => { if (e.originalEvent) this.pitch = m.getPitch(); });
     let errs = 0; m.on('error', e => { if (this.base === 'theme' && /openfreemap|planet/.test(String((e.error || {}).message || '') + String((e.error || {}).url || '')) && ++errs === 4 && !this.hadTiles) { this.setBase('osm'); } }); m.on('data', e => { if (e.sourceId === 'm' && e.tile) this.hadTiles = true; });
-    this.onFree = onFree; this.loop = this.loop.bind(this);
+    this.onFree = onFree; this.loop = this.loop.bind(this); this.q = 0; this.saver = false; this.govern = true; this.pace = { at: 0, n: 0, ms: 20 };
   }
   style(){
     const s = buildStyle(this.lookId, this.base, this.flat), L = this.L = LOOKS[this.lookId] || LOOKS.perus; for (const k in this.data) s.sources[k] = { type: 'geojson', data: this.data[k] };
@@ -77,6 +77,11 @@ export class GameMap {
     for (const [id, m] of this.marks) if (!keep.has(id)) { m.mk.remove(); this.marks.delete(id); this.glides.delete(id); }
   }
 
+  // --- sharpness and pace: as sharp as the phone can draw smoothly, and lighter when the player saves the battery ---
+  quality(q = this.q){ this.q = q; const r = Math.min(window.devicePixelRatio || 1, this.saver ? 1.25 : [2, 1.5, 1.1][q]); if (Math.abs(this.map.getPixelRatio() - r) > .01) this.map.setPixelRatio(r); }
+  save(on){ this.saver = on; this.lava.lazy = on; this.quality(); }
+  slow(gap){ const p = this.pace; if (gap > 400 || !this.govern || this.q > 1 || document.hidden) return; p.ms += (gap - p.ms) * .05; if (++p.n > 90 && p.ms > 48) { Object.assign(p, { n: 0, ms: 30 }); this.quality(this.q + 1); this.onSlow && this.onSlow(this.q); } }
+
   // --- camera ---
   aim(p, o = {}){ this.target = { ...(this.target || {}), lat: p.lat, lng: p.lng, ...o }; if (!this.cam) this.jump(); else this.wake(); }
   jump(){ const t = this.target; if (!t) return; this.cam = { lat: t.lat, lng: t.lng, b: t.b || 0 }; this.apply(this.zoom); }
@@ -85,7 +90,7 @@ export class GameMap {
   fit(pts, { pitch = 0, pad = 40, bearing = 0, ms = 500 } = {}){ const b = new ml.LngLatBounds(); for (const [a, o] of pts) b.extend([o, a]); this.cam = null; this.map.setPadding({ top: 0, bottom: 0, left: 0, right: 0 }); const p = typeof pad === 'number' ? { top: pad, bottom: pad, left: pad, right: pad } : pad; this.map.fitBounds(b, { padding: p, pitch, bearing, duration: ms, maxZoom: 18.5, essential: true }); }
   wake(){ if (!this.raf) this.raf = requestAnimationFrame(this.loop); }
   loop(now){
-    this.raf = 0; let more = false;
+    this.raf = 0; const gap = now - this.pace.at; if (gap < (this.saver ? 30 : 14)) return this.wake(); this.pace.at = now; this.slow(gap); let more = false;
     for (const [id, g] of this.glides) { const m = this.marks.get(id), f = Math.min(1, (now - g.t) / g.ms); if (!m) { this.glides.delete(id); continue; } m.at = { lat: mix(g.from.lat, g.to.lat, f), lng: mix(g.from.lng, g.to.lng, f) }; m.mk.setLngLat([m.at.lng, m.at.lat]); if (f >= 1) this.glides.delete(id); else more = true; }
     if (this.follow && this.cam && this.target && now > (this.busy || 0)) {
       const c = this.cam, t = this.target, k = 1 - Math.pow(.925, Math.min(12, (now - (this.last || now)) / 16.7 || 1)), db = (((t.b || 0) - c.b + 540) % 360) - 180, far = dist(c, t); if (far > 400) { c.lat = t.lat; c.lng = t.lng; }

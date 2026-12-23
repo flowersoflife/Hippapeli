@@ -1,7 +1,7 @@
 // Keeps one whole version of the game on the phone, so that it opens at once and without a connection, and so that files of two versions
 // never get mixed. tools/release.mjs writes the version and the list of files, with their checksums, between the marks.
 const { v, files } = /*list*/{
- "v": "f7a9e8279af5",
+ "v": "567f055314da",
  "files": {
   "app/bots.js": "fd94b3f2a96a",
   "app/game.js": "c544fc855271",
@@ -9,9 +9,9 @@ const { v, files } = /*list*/{
   "app/gps.js": "5f49b46b2080",
   "app/ground.js": "779775af64dc",
   "app/host.js": "6eeee6827512",
-  "app/main.js": "c7d8ba175dc2",
-  "app/map/lava.js": "54eb8d2531c9",
-  "app/map/map.js": "bdfc668d4a93",
+  "app/main.js": "dee9556e8307",
+  "app/map/lava.js": "a972a632feb4",
+  "app/map/map.js": "ceb65b62c511",
   "app/map/style.js": "aaa75d44799e",
   "app/modes/avaruus.js": "7dbc6965739d",
   "app/modes/haamut.js": "a312e54d073f",
@@ -19,7 +19,7 @@ const { v, files } = /*list*/{
   "app/modes/joulu.js": "885ddc6bbc5d",
   "app/modes/laava.js": "610213d42b5c",
   "app/modes/perus.js": "e7f8a807bc5f",
-  "app/modes/petturi.js": "72c8a126fdce",
+  "app/modes/petturi.js": "387f21957525",
   "app/modes/pommi.js": "89989c5fd0c0",
   "app/modes/reveal.js": "a2007d6f4d7b",
   "app/modes/ryosto.js": "d38f3e1f2b15",
@@ -29,10 +29,10 @@ const { v, files } = /*list*/{
   "app/record.js": "2eeabd5a53bb",
   "app/settings.js": "32f856b93085",
   "app/sound.js": "2bceb87e7aac",
-  "app/stage.js": "d2e57b178479",
+  "app/stage.js": "92ac5e5bb456",
   "app/store.js": "f825b94dbeef",
   "app/ui/chat.js": "0dc12012dc92",
-  "app/ui/drawer.js": "7ab38332a58c",
+  "app/ui/drawer.js": "eb645f80529a",
   "app/ui/end.js": "7f57fbcd0715",
   "app/ui/gallery.js": "3070cf10f098",
   "app/ui/hud/avaruus.js": "46fa8f373119",
@@ -42,18 +42,18 @@ const { v, files } = /*list*/{
   "app/ui/hud/joulu.js": "6ef7e1dd4536",
   "app/ui/hud/laava.js": "a0026add9d56",
   "app/ui/hud/perus.js": "defca8b757e1",
-  "app/ui/hud/petturi.js": "b4a295b92504",
+  "app/ui/hud/petturi.js": "c9c8912430f8",
   "app/ui/hud/pommi.js": "13a3b6e7bb90",
   "app/ui/hud/ryosto.js": "126385e616c6",
   "app/ui/hud/vari.js": "3a8754dfcf73",
   "app/ui/hud/zombi.js": "7a7166f858a3",
   "app/ui/kit.js": "c9e5a1b677f0",
-  "app/ui/lines.js": "581b7cc0e00d",
+  "app/ui/lines.js": "3c2112aee6b5",
   "app/ui/lobby.js": "e9b902f5c2e1",
   "app/ui/mini.js": "8b934bcf7ee6",
   "app/ui/motes.js": "1e041781bf14",
-  "app/ui/play.js": "d1210cde6f0a",
-  "app/ui/say.js": "3d762280f06a",
+  "app/ui/play.js": "86281a59f008",
+  "app/ui/say.js": "654cd833b004",
   "app/ui/scenes.js": "290a4e0c3668",
   "app/ui/settings.js": "19a50a76c2b4",
   "app/ui/share.js": "c5feb3a564fd",
@@ -257,12 +257,12 @@ const { v, files } = /*list*/{
   "assets/icons/wrench.webp": "6046812d878d",
   "assets/icons/zombie.webp": "0877f6af6931",
   "css/base.css": "831bbf14162b",
-  "css/end.css": "fd80732b39e0",
-  "css/hud.css": "650d158586f3",
+  "css/end.css": "1e0bfe2a4a7a",
+  "css/hud.css": "a7ba1149f789",
   "css/mini.css": "a9c3f1463e0e",
   "css/modes.css": "73e06efe48b1",
   "css/play.css": "e5d9f820232f",
-  "css/screens.css": "64a0c991d900",
+  "css/screens.css": "2e429d828765",
   "lib/maplibre-gl-worker.mjs": "fd8b754fbcb0",
   "lib/maplibre-gl.css": "f93fe18e5d97",
   "lib/maplibre-gl.mjs": "3088055b5d9d",
@@ -270,16 +270,16 @@ const { v, files } = /*list*/{
   "lib/preact.js": "72284e8e9079",
   "lib/qrcode.js": "ea91d7118a53",
   "manifest.webmanifest": "9781def2a25d",
-  "index.html": "7b9f9a963280"
+  "index.html": "3bb786125935"
  }
 }/*list*/;
 const NAME = 'hippapeli-' + v, base = new URL('./', self.location).href;
 const sum = async buf => [...new Uint8Array(await crypto.subtle.digest('SHA-256', buf))].slice(0, 6).map(x => x.toString(16).padStart(2, '0')).join('');
-async function fetchAll(){
-  const box = await caches.open(NAME), todo = Object.entries(files);
+async function fetchAll(){   // what an earlier try already got is kept, so a poor connection only slows this down
+  const box = await caches.open(NAME), got = new Set((await box.keys()).map(r => r.url)), todo = Object.entries(files).filter(f => !got.has(base + f[0]));
   await Promise.all(Array.from({ length: 8 }, async () => { for (let f; (f = todo.pop());) { const r = await fetch(base + f[0], { cache: 'reload' }); if (!r.ok || await sum(await r.clone().arrayBuffer()) !== f[1]) throw new Error('not of this version: ' + f[0]); await box.put(base + f[0], r); } }));
 }
-self.addEventListener('install', e => e.waitUntil(fetchAll().catch(async err => { await caches.delete(NAME); throw err; })));
+self.addEventListener('install', e => e.waitUntil(fetchAll()));
 self.addEventListener('activate', e => e.waitUntil((async () => { for (const k of await caches.keys()) if (k.startsWith('hippapeli-') && k !== NAME) await caches.delete(k); })()));
 self.addEventListener('message', e => { if (e.data === 'go') self.skipWaiting(); });
 self.addEventListener('fetch', e => {

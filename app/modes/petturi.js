@@ -8,9 +8,9 @@ export default {
   min: 3, best: '5–12', size: [90, 200], rec: n => 85 + n * 9, REPORT_M,
   roles: {
     agent: { n: 'Agentti', ic: 'spy', t: 'Tehkää tehtävät ja löytäkää petturi', tips: [['laptop', 'Mene tehtävän luo ja ratkaise minipeli'], ['speaker', 'Löysitkö tainnutetun? Ilmoita heti'], ['ballot', 'Kokouksessa jutellaan ja äänestetään']] },
-    traitor: { n: 'Petturi', ic: 'ninja', t: 'Tainnuta agentit yksi kerrallaan', tips: [['ninja', 'Mene yksinäisen agentin viereen ja tainnuta'], ['laptop', 'Esitä tekeväsi tehtäviä'], ['siren', 'Sabotoi: pimeys tai hälytys']] },
-    tutkija: { n: 'Tutkija', ic: 'lens', t: 'Voit kerran tutkia, onko pelaaja petturi', tips: [['lens', 'Mene lähelle ja paina Tutki'], ['shush', 'Vain sinä näet tuloksen'], ['laptop', 'Tee myös tehtäviä']] },
-    hoitaja: { n: 'Hoitaja', ic: 'bandage', t: 'Voit kerran herättää tainnutetun', tips: [['bandage', 'Mene tainnutetun luo ja paina Herätä'], ['laptop', 'Tee myös tehtäviä']] },
+    traitor: { n: 'Petturi', ic: 'ninja', t: 'Tainnuta agentit yksi kerrallaan', tips: [['shush', 'Napauta Rooli-korttia: salaiset napit tulevat esiin'], ['ninja', 'Tainnuta agentti, joka on yksin'], ['laptop', 'Esitä tekeväsi tehtäviä ja sabotoi salaa']] },
+    tutkija: { n: 'Tutkija', ic: 'lens', t: 'Voit kerran tutkia, onko pelaaja petturi', tips: [['shush', 'Napauta Rooli-korttia: salainen nappi tulee esiin'], ['lens', 'Mene lähelle ja paina Tutki. Vain sinä näet tuloksen'], ['laptop', 'Tee myös tehtäviä']] },
+    hoitaja: { n: 'Hoitaja', ic: 'bandage', t: 'Voit kerran herättää tainnutetun', tips: [['shush', 'Napauta Rooli-korttia: salainen nappi tulee esiin'], ['bandage', 'Mene tainnutetun luo ja paina Herätä'], ['laptop', 'Tee myös tehtäviä']] },
     narri: { n: 'Narri', ic: 'clown', t: 'Voitat, jos sinut äänestetään ulos', tips: [['clown', 'Käyttäydy epäilyttävästi'], ['ballot', 'Saa muut äänestämään sinua']] },
     out: { n: 'Haamu', ic: 'ghost', t: 'Et saa kertoa mitään, mutta voit tehdä tehtäviä', tips: [] },
   },
@@ -84,7 +84,9 @@ export default {
       if (e.w === 'dark') { g.dark = now + 40000; c.fx('dark'); } else { g.alarm = { ...c.spot({ far: c.at(up), farD: 90 }), until: now + 75000 }; c.fx('alarm'); }
     }
   },
-  over(c){ const g = c.g; if (g.fool) return true; if (g.meet || !c.on) return false; const up = this.up(c); return g.done >= c.o.tG || !up.some(id => this.bad(g, id)) || up.every(id => this.bad(g, id)) || c.now >= c.end; },
+  over(c){   // the stamp of the last vote is seen first
+    const g = c.g; if (g.meet || !c.on || (g.last && c.now < g.last.at + 5500)) return false; if (g.fool) return true; const up = this.up(c); return g.done >= c.o.tG || !up.some(id => this.bad(g, id)) || up.every(id => this.bad(g, id)) || c.now >= c.end;
+  },
   result(c){
     const { g, o } = c, up = this.up(c), tasks = g.done >= o.tG, caught = !up.some(id => this.bad(g, id)), agents = tasks || caught, all = g.in, who = (g.tr.length > 1 ? 'Petturit olivat ' : 'Petturi oli ') + g.tr.map(id => c.name(id)).join(' ja ') + '.';
     const base = { rows: all.map(id => ({ id, k: this.bad(g, id) ? 'traitor' : g.sp[id] || AGENT, s: (g.st[id] || {})[this.bad(g, id) ? 'stun' : 'task'] || 0, u: this.bad(g, id) ? 'tainnutusta' : 'tehtävää' })) };

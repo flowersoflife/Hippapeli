@@ -65,7 +65,8 @@ test('heist: loot counts only in the van, an arrest loses it, a friend opens the
 test('traitor: roles stay hidden, a tie sends nobody out, the right vote ends the game', () => {
   const g = game('petturi', 5, { tN: 1, tM: 60 }); step(g); const tr = g.st.g.tr[0], ag = [...g.w.players.keys()].filter(x => x !== tr); assert.equal(g.M.role(g.st.g, tr), 'agent'); assert.equal(g.M.mine(g.st.g, tr), 'traitor');
   act(g, { k: 'meet', by: ag[0] }); assert.ok(g.st.g.meet); act(g, { k: 'vote', m: 1, by: ag[0], target: tr }); act(g, { k: 'vote', m: 1, by: tr, target: ag[0] }); for (const x of ag.slice(1)) act(g, { k: 'vote', m: 1, by: x, target: '' }); step(g, 10); assert.equal(g.st.g.meet, null); assert.equal(g.st.g.last.id, null);
-  act(g, { k: 'meet', by: ag[1] }); for (const x of ag) act(g, { k: 'vote', m: 2, by: x, target: tr }); act(g, { k: 'vote', m: 2, by: tr, target: '' }); step(g, 11); assert.equal(g.st.phase, 'end'); assert.equal(g.st.res.side, 'agent');
+  act(g, { k: 'meet', by: ag[1] }); for (const x of ag) act(g, { k: 'vote', m: 2, by: x, target: tr }); act(g, { k: 'vote', m: 2, by: tr, target: '' }); step(g, 9); assert.equal(g.st.g.last.bad, true); assert.equal(g.st.phase, 'run');   // everybody sees the stamp first
+  step(g, 6); assert.equal(g.st.phase, 'end'); assert.equal(g.st.res.side, 'agent');
 });
 test('ghosts can be beaten alone, and the lava levels get faster', async () => {
   const { speedOf, levelOf, LEVELS } = await import('../app/modes/laava.js'); let last = 0; for (let lv = 1; lv <= 14; lv++) { const v = speedOf(lv, { spd: 100 }); assert.ok(v > last); last = v; assert.ok(levelOf(lv).n && levelOf(lv).t); } assert.equal(LEVELS.length, 10);

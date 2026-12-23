@@ -1,5 +1,5 @@
 // Puts the right screen on the page.
-import { html, render, useState, useEffect, useS } from './ui/kit.js';
+import { html, render, useState, useEffect, useS, Ic } from './ui/kit.js';
 import { S, createRoom, practice, pickMode, setOpt, on, mode, roleOf, running } from './game.js';
 import { Start } from './ui/start.js';
 import { Gallery } from './ui/gallery.js';
@@ -24,7 +24,10 @@ function App(){
   if (scr === 'lobby') return html`<${Lobby} gallery=${id => setPage({ how: 'change', id })} />`;
   return scr === 'run' ? html`<${Play} />` : html`<${End} />`;
 }
-render(html`<${App} /><${Update} />`, ui);
+// A phone on its side is fine for playing but too low for the menus. (Asked from the screen itself: an open keyboard also makes the page low.)
+const turned = () => app.classList.toggle('land', !!screen.orientation && screen.orientation.type.startsWith('landscape') && Math.min(screen.width, screen.height) < 500);
+turned(); if (screen.orientation) screen.orientation.addEventListener('change', turned);
+render(html`<${App} /><${Update} /><div class="rot" aria-hidden="true"><${Ic} n="phone" s=${96} /><b>Käännä puhelin pystyyn</b></div>`, ui);
 on('fix', p => { if (!S.practice && p.acc < 80 && Math.random() < .1) store.set('at', { lat: +p.lat.toFixed(5), lng: +p.lng.toFixed(5) }); });
 setTimeout(() => loadMap().catch(() => {}), 1500);   // the map is big, so it is fetched while the player is still choosing
 if (/^(localhost|127\.)/.test(location.hostname)) Object.assign(window, { S, stage });

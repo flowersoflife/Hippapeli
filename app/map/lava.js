@@ -35,6 +35,6 @@ export function lavaLayer(){
       gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.disable(gl.STENCIL_TEST); gl.bindVertexArray(S.vao); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.bindVertexArray(null);
     },
   };
-  S.set = (map, d) => { S.on = d; if (d && !S.timer) S.timer = setInterval(() => { if (!document.hidden && S.on) map.triggerRepaint(); }, 80); if (!d && S.timer) { clearInterval(S.timer); S.timer = 0; } };
+  S.set = (map, d) => { S.on = d; if (d && !S.timer) S.timer = setInterval(() => { S.odd = !S.odd; if (!document.hidden && S.on && !(S.lazy && S.odd)) map.triggerRepaint(); }, 80); if (!d && S.timer) { clearInterval(S.timer); S.timer = 0; } };
   return S;
 }

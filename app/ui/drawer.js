@@ -15,7 +15,7 @@ export function Own(){
     <${Row} i="sound" n="Äänet"><${Switch} v=${prefs.sound} set=${v => put('sound', v)} label="Äänet" /><//>
     <${Row} i="voice" n="Puhuva ohjaaja"><${Switch} v=${prefs.voice} set=${v => put('voice', v)} label="Puhuva ohjaaja" /><//>
     <${Row} i="buzz" n="Värinä"><${Switch} v=${prefs.buzz} set=${v => put('buzz', v)} label="Värinä" /><//>
-    <${Row} i="spark" n="Tehosteet"><${Switch} v=${prefs.fx} set=${v => put('fx', v)} label="Tehosteet" /><//><${Install} /></div>`;
+    <${Row} i="battery" n="Säästä akkua"><${Switch} v=${!prefs.fx} set=${v => put('fx', v ? 0 : 1)} label="Säästä akkua" /><//><${Install} /></div>`;
 }
 
 // The menu during a room: players and their numbers, how to play, and this phone's own choices.
