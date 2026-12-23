@@ -1,5 +1,5 @@
 /* Every mode has its own world: colours, lettering, and panels made of its own material. */
-#app,[data-mode=perus]{--bg:#06150f;--ink:#e9fff4;--dim:#86bfa6;--c1:#3fffa0;--onc1:#04140d;--c2:#ffb703;--panel:#082419e8;--panel2:#0a2a1e;--inset:#04120dcc;--soft:#12402f;--bd:1.5px solid #3fffa04d;--rad:18px;--brad:999px;--sh:0 6px 22px #0008,0 0 18px #3fffa01a;
+:root,[data-mode=perus]{--bg:#06150f;--ink:#e9fff4;--dim:#86bfa6;--c1:#3fffa0;--onc1:#04140d;--c2:#ffb703;--panel:#082419e8;--panel2:#0a2a1e;--inset:#04120dcc;--soft:#12402f;--bd:1.5px solid #3fffa04d;--rad:18px;--brad:999px;--sh:0 6px 22px #0008,0 0 18px #3fffa01a;
  --btn:radial-gradient(circle at 30% 20%,#ffd96b,#ffb703 58%,#e09500);--btnInk:#2a1a00;--btnEdge:#a86c00;--btnGlow:#ffb70340;--fd:Russo,sans-serif;--fw:400;--bfs:18px;--bls:.05em;--btt:none;--bbd:0}
 [data-mode=zombi]{--bg:#0b1007;--ink:#eef8d6;--dim:#a3b283;--c1:#a4e84a;--onc1:#142004;--c2:#ff5a4a;--panel:#1a2411ee;--panel2:#1c2712;--inset:#0b1006cc;--soft:#33432099;--bd:2px solid #53692f;--rad:12px;--brad:14px 20px 12px 22px;--sh:0 6px 22px #000a;
  --btn:linear-gradient(#c9f56e,#8bcc2c);--btnInk:#142004;--btnEdge:#48740e;--btnGlow:#a4e84a33;--fd:Wet,sans-serif;--bfs:19px;--bls:.02em;--btt:uppercase}

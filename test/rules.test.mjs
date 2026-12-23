@@ -6,9 +6,10 @@ import { newGame, hostStep, hostAct, Ctx, settle } from '../app/host.js';
 import { preset } from '../app/settings.js';
 import { zoneAt, times, areaOf, zonePts, makeShape, dist, offset, inside } from '../app/geo.js';
 import { play } from './sim.mjs';
+import { seeded } from '../app/util.js';
 
 const HOME = { lat: 60.17, lng: 24.94 };
-const world = (n, now = 1.8e12) => ({ now, dt: 1, rnd: Math.random, live: {}, mem: {}, players: new Map(Array.from({ length: n }, (_, i) => ['p' + i, { n: 'P' + i, av: 'fox', ...offset(HOME, i * 3, i), acc: 5, sp: 0, m: 0, rx: now, t: now }])) });
+const world = (n, now = 1.8e12) => ({ now, dt: 1, rnd: seeded(3), live: {}, mem: {}, players: new Map(Array.from({ length: n }, (_, i) => ['p' + i, { n: 'P' + i, av: 'fox', ...offset(HOME, i * 3, i), acc: 5, sp: 0, m: 0, rx: now, t: now }])) });
 function game(mode, n, opts = {}, w = world(n)){ const M = MODES[mode]; const st = newGame({ mode, phase: 'lobby', zone: { type: 'circle', ...HOME, r: 150 }, o: { ...preset(mode, 1), head: 0, ...opts } }, [...w.players.keys()], w); w.now = st.startAt; return { M, st, w }; }
 const step = (g, sec = 1) => { for (let i = 0; i < sec; i++) { g.w.now += 1000; for (const p of g.w.players.values()) p.rx = p.t = g.w.now; g.st = hostStep(g.st, g.w); } return g.st; };
 const put = (g, id, p) => Object.assign(g.w.players.get(id), { lat: p.lat, lng: p.lng });

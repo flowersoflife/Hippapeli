@@ -81,7 +81,7 @@ export function moveBots(st, w, dt){   // dt in seconds
   }
 }
 export function addBot(players, n, at, now, rnd = Math.random){
-  const id = 'bot' + n, p = offset(at, 8 + rnd() * 25, rnd() * 2 * Math.PI);
-  players.set(id, { n: BOT_NAMES[(n - 1) % BOT_NAMES.length], av: BOT_FACES[(n - 1) % BOT_FACES.length], lat: p.lat, lng: p.lng, acc: 5, sp: 0, m: 0, t: now, rx: now, bot: 1 });
+  const id = 'bot' + n, p = offset(at, 8 + rnd() * 25, rnd() * 2 * Math.PI), used = [...players.values()].map(x => x.av), av = BOT_FACES[(n - 1) % BOT_FACES.length];
+  players.set(id, { n: BOT_NAMES[(n - 1) % BOT_NAMES.length], av: used.includes(av) ? BOT_FACES.find(f => !used.includes(f)) || av : av, lat: p.lat, lng: p.lng, acc: 5, sp: 0, m: 0, t: now, rx: now, bot: 1 });
   return id;
 }

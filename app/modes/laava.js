@@ -18,7 +18,7 @@ export const LEVELS = [
 export const CHECKPOINTS = [1, 4, 7, 10];
 export const PERKS = {
   heart: { n: 'Sydän', ic: 'heart', t: 'Yksi elämä lisää' }, boots: { n: 'Lämpösaappaat', ic: 'boot', t: 'Kestät yhden palon' }, raft: { n: 'Jäälautta', ic: 'ice', t: 'Tee oma saari, kerran' },
-  scope: { n: 'Kaukoputki', ic: 'scope', t: 'Näet saaren suunnan etukäteen' }, magnet: { n: 'Magneetti', ic: 'magnet', t: 'Kristallit tarttuvat 45 metristä' }, time: { n: 'Tiimalasi', ic: 'hourglass', t: '+3 s kaikille joka tasolla' },
+  scope: { n: 'Kaukoputki', ic: 'scope', t: 'Näet pimeässä ja tunnistat harhat' }, magnet: { n: 'Magneetti', ic: 'magnet', t: 'Kristallit tarttuvat 45 metristä' }, time: { n: 'Tiimalasi', ic: 'hourglass', t: '+3 s kaikille joka tasolla' },
 };
 // Levels after the last one mix the twists at random, but the same way on every phone.
 const extra = lv => { const a = ['key', 'melt', 'fake', 'move', 'dark', 'rocks'], i = (lv * 7) % 6, j = (i + 1 + (lv * 3) % 5) % 6, L = { n: 'Hornankattila ' + (lv - LEVELS.length), ic: 'fire', t: 'Kaikki mausteet sekaisin.', isl: 2, r: 13, mix: 1 }; L[a[i]] = 1; L[a[j]] = 1; if (L.fake) L.isl = 3; return L; };
@@ -78,9 +78,9 @@ export default {
   where(i, g, now){   // a swimming island is wherever the clock says
     if (!i.a) return i; const f = clamp((now - g.at) / Math.max(1, g.until - g.at), 0, 1); return { ...i, lat: i.a[0] + (i.b[0] - i.a[0]) * f, lng: i.a[1] + (i.b[1] - i.a[1]) * f };
   },
-  size(i, g, now){ return i.r0 ? i.r0 - (i.r0 - 9) * clamp((now - g.at) / Math.max(1, g.until - g.at), 0, 1) : i.r; },
+  radius(i, g, now){ return i.r0 ? i.r0 - (i.r0 - 9) * clamp((now - g.at) / Math.max(1, g.until - g.at), 0, 1) : i.r; },
   onIsland(c, p){   // the island this player stands on, with a few metres of mercy for GPS
-    const { g, now } = c; for (const i of g.isl) { const w = this.where(i, g, now); if (dist(p, w) <= this.size(i, g, now) + LENIENT + Math.min(6, Math.max(0, (p.acc || 0) - 8) * 0.5)) return i; } return null;
+    const { g, now } = c; for (const i of g.isl) { const w = this.where(i, g, now); if (dist(p, w) <= this.radius(i, g, now) + LENIENT + Math.min(6, Math.max(0, (p.acc || 0) - 8) * 0.5)) return i; } return null;
   },
   burn(c, id){
     const g = c.g; if ((g.pk[id] || {}).boots) { g.pk[id].boots--; c.fx('boots', { id }); return; }
@@ -100,7 +100,7 @@ export default {
         g.rockAt = now; const at = c.at(up.filter(id => !g.in[id])), q = at[Math.floor(c.rnd() * at.length)]; if (q) { const p = offset(q, 8 + c.rnd() * 26, c.rnd() * 2 * Math.PI); g.rocks = [...g.rocks.slice(-7), { ...plain(p), r: 9, hit: now + 5500 }]; c.fx('rock'); }
       }
       for (const k of g.rocks) if (!k.x && now >= k.hit) { k.x = 1; for (const id of c.within(k, k.r + 1, up)) this.burn(c, id); c.fx('impact', { lat: k.lat, lng: k.lng }); }
-      for (const x of g.isl) if (x.fake && !x.seen && c.within(this.where(x, g, now), this.size(x, g, now) + 12, up).length) { x.seen = 1; c.fx('fake', { i: x.i }); }
+      for (const x of g.isl) if (x.fake && !x.seen && c.within(this.where(x, g, now), this.radius(x, g, now) + 12, up).length) { x.seen = 1; c.fx('fake', { i: x.i }); }
       for (const id of up) {
         const p = c.pos(id), was = g.in[id], i = p && !g.keys ? this.onIsland(c, p) : null; let ok = i && !i.fake; if (ok && i.step && !(was && was.half) && !(was && was.i === i.i)) ok = false;
         if (ok && i.cap && !(was && was.i === i.i) && Object.entries(g.in).filter(([x, w]) => x !== id && w.i === i.i && up.includes(x)).length >= i.cap) ok = false;
@@ -109,7 +109,7 @@ export default {
         else if (ok) { if (!was || was.half || was.i !== i.i) { g.in[id] = { i: i.i, t: now }; if (!g.first) { g.first = id; c.stat(id, 'first'); } if (g.until - now < 4000) c.stat(id, 'close'); g.sc[id] += 100 + Math.round((g.until - now) / 1000 / T * 100); c.fx('isle', { by: id }); } }
         else if (was && !was.half) delete g.in[id];
       }
-      if (now >= g.until || (up.length && up.every(id => g.in[id] && !g.in[id].half) && !L.move && now - g.at > 4000)) { g.left = Math.max(0, (g.until - now) / 1000 / T); g.isl = g.isl.map(x => { const { r0, a, b, ...y } = this.where(x, g, now); return { ...y, r: +this.size(x, g, now).toFixed(1) }; });   // nothing melts or swims away any more
+      if (now >= g.until || (up.length && up.every(id => g.in[id] && !g.in[id].half) && !L.move && now - g.at > 4000)) { g.left = Math.max(0, (g.until - now) / 1000 / T); g.isl = g.isl.map(x => { const { r0, a, b, ...y } = this.where(x, g, now); return { ...y, r: +this.radius(x, g, now).toFixed(1) }; });   // nothing melts or swims away any more
         g.ph = 'flood'; g.floodAt = now; g.end = now + FLOOD_S * 1000; g.hitBy = {}; g.start = up.length; c.fx('flood'); }
       return;
     }
