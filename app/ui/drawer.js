@@ -5,6 +5,7 @@ import { startCompass } from '../gps.js';
 import { S, emit, mode, running, present, alive, nameOf, faceOf, stopGame, leaveRoom } from '../game.js';
 import { fmtDist } from '../util.js';
 import { Install } from './update.js';
+import { Pin } from './share.js';
 export const BASES = [['theme', 'Teema', 'palette'], ['osm', 'Tavallinen', 'map'], ['sat', 'Satelliitti', 'satellite'], ['topo', 'Maasto', 'tree'], ['light', 'Vaalea', 'bulb'], ['dark', 'Tumma', 'moon'], ['hum', 'Humanitaarinen', 'globe']];
 export function Own(){
   const [, redo] = useState(0), put = (k, v) => { setPref(k, v); redo(x => x + 1); emit('prefs', k); };
@@ -22,7 +23,7 @@ export function Own(){
 function People(){
   useS(); if (!S.st) return null;
   const M = mode(), st = S.st, run = running(), see = !run || st.o.stats === 'all' || st.o.stats === M.side(M.role(st.g, S.id)), ids = [...new Set([...present(), ...(run ? st.ids : [])])], hid = st.mode === 'petturi' && run, m = id => id === S.id ? S.m : (S.players.get(id) || {}).m || 0;
-  return html`<div class="ppl">${ids.map(id => { const r = run ? M.role(st.g, id) : null, R = r && M.roles[r], on = alive(id, 20000); return html`<div class=${cx('pp', !on && 'off')}><${Face} av=${faceOf(id)} s=${44} ring=${id === st.host ? '#ffb703' : 'transparent'} /><span><b>${nameOf(id)}${id === S.id ? ' (sinä)' : ''}</b><small>${!on ? 'yhteys poikki' : R && !hid ? R.n : id === st.host ? 'pelinjohtaja' : ''}</small></span>${run && (see || id === S.id) ? html`<em class="num-f">${fmtDist(m(id))}</em>` : null}${R && !hid ? html`<${Ic} n=${R.ic} s=${30} />` : null}</div>`; })}</div>`;
+  return html`<div class="ppl">${S.desk && S.desk.pin ? html`<div class="pin-l"><small>KOODI</small><${Pin} /></div>` : null}${ids.map(id => { const r = run ? M.role(st.g, id) : null, R = r && M.roles[r], on = alive(id, 20000); return html`<div class=${cx('pp', !on && 'off')}><${Face} av=${faceOf(id)} s=${44} ring=${id === st.host ? '#ffb703' : 'transparent'} /><span><b>${nameOf(id)}${id === S.id ? ' (sinä)' : ''}</b><small>${!on ? 'yhteys poikki' : R && !hid ? R.n : id === st.host ? 'pelinjohtaja' : ''}</small></span>${run && (see || id === S.id) ? html`<em class="num-f">${fmtDist(m(id))}</em>` : null}${R && !hid ? html`<${Ic} n=${R.ic} s=${30} />` : null}</div>`; })}</div>`;
 }
 export function Drawer({ close, first = 'who' }){
   const [tab, set] = useState(first), [sure, ask] = useState(''), M = mode(), run = running();

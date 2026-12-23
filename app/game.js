@@ -4,6 +4,7 @@ import { PROTO, newGame, hostStep, hostAct, settle } from './host.js';
 import { addBot, thinkBots, moveBots, forgetBots, BOT_NAMES } from './bots.js';
 import { preset } from './settings.js';
 import { Net, Loop, newCode, cleanCode, myId } from './net.js';
+import { Desk, findRoom } from './pin.js';
 import { gps, startGps, startSim, stopGps } from './gps.js';
 import { loadGround } from './ground.js';
 import { film, filmStart, filmPos, saveBest } from './record.js';
@@ -13,7 +14,7 @@ import { store } from './store.js';
 
 export const S = {
   id: myId(), n: store.get('name', ''), av: store.get('av', '') || ['fox', 'panda', 'tiger', 'frog', 'penguin', 'unicorn', 'shark', 'owl'][Math.floor(Math.random() * 8)],
-  screen: 'start', code: '', practice: false, hosting: false, net: null, online: false, waiting: 0, missing: false,
+  screen: 'start', code: '', desk: null, typed: '', find: '', practice: false, hosting: false, net: null, online: false, waiting: 0, missing: false,
   st: null, players: new Map(), L: {}, chat: [], unread: 0, m: 0, seen: new Map(), news: [], old: false,
 };
 const ears = {};
@@ -65,15 +66,22 @@ function track(fix){   // metres moved during the game, without the jitter of st
 
 // ---------- into and out of a room ----------
 export function setMe(n, av){ if (n !== undefined) { S.n = n.trim().slice(0, 14); store.set('name', S.n); } if (av) { S.av = av; store.set('av', av); } if (S.net) sendMe(); changed(); }
-function reset(){ frozen = 0; hold = false; hostSkew = 0; gps.still = false; S.st = null; S.players.clear(); S.L = {}; S.mem = {}; S.chat = []; S.unread = 0; S.m = 0; S.seen.clear(); S.safe = null; S.old = false; S.missing = false; skews = []; S.skew = 0; hostSkew = 0; stSeen = [0, 0]; fxQ = -1; fxGame = 0; stateRx = Date.now(); film.id = 0; forgetBots(); }
-async function connect(){
-  S.net = new Net({ code: S.code, id: S.id, onMsg, onStatus: up => { S.online = up; changed(); }, onUp: () => { sendMe(); if (S.hosting && S.st) pubState(true); } }); startGps(onFix); wake(true); clearInterval(beat); beat = setInterval(tick, 1000); await S.net.start();
+let search = null;
+function reset(){ if (search) search.stop(); search = null; S.desk = null; S.typed = ''; S.find = ''; frozen = 0; hold = false; hostSkew = 0; gps.still = false; S.st = null; S.players.clear(); S.L = {}; S.mem = {}; S.chat = []; S.unread = 0; S.m = 0; S.seen.clear(); S.safe = null; S.old = false; S.missing = false; skews = []; S.skew = 0; hostSkew = 0; stSeen = [0, 0]; fxQ = -1; fxGame = 0; stateRx = Date.now(); film.id = 0; forgetBots(); }
+function near(q){ const ps = [...S.players].filter(([id, p]) => !isBot(id) && !p.bye && typeof p.lat === 'number').map(([, p]) => p); return ps.length ? ps.some(p => dist(p, q) < 1000 + Math.min(1000, (p.acc || 0) + (q.acc || 0))) : null; }   // within a kilometre of somebody who is playing
+async function connect(fresh = false){
+  const net = S.net = new Net({ code: S.code, id: S.id, onMsg: (sub, d) => S.net === net && onMsg(sub, d), onStatus: up => { S.online = up; changed(); }, onUp: () => { sendMe(); if (S.hosting && S.st) pubState(true); desk.back(); } }), desk = S.desk = new Desk({ net, code: S.code, fresh, host: () => S.hosting && S.net === net, near, change: changed });
+  startGps(onFix); wake(true); clearInterval(beat); beat = setInterval(tick, 1000); await net.start();
 }
 export async function createRoom(modeId = 'laava', diff = 1){
-  reset(); S.code = newCode(); S.hosting = true; S.practice = false; S.screen = 'room'; S.st = lobbyOf(modeId, diff); if (gps.pos && !gps.sim) placeZone(gps.pos); remember(); changed(); await connect();
+  reset(); S.code = newCode(); S.hosting = true; S.practice = false; S.screen = 'room'; S.st = lobbyOf(modeId, diff); if (gps.pos && !gps.sim) placeZone(gps.pos); remember(); changed(); await connect(true);
 }
-export async function joinRoom(code){
-  code = cleanCode(code); if (code.length < 4) return false; reset(); S.code = code; S.hosting = false; S.practice = false; S.screen = 'room'; S.waiting = Date.now(); remember(); changed(); await connect(); return true;
+export function joinPin(n){   // by the two digits: first find the phone that runs the game
+  reset(); Object.assign(S, { code: '', typed: n, find: 'dial', hosting: false, practice: false, screen: 'room' }); startGps(onFix); wake(true); changed(); const t = Date.now();
+  search = findRoom(n, S.id, () => gps.pos || gps.err || Date.now() - t > 6000 ? { n: S.n, av: S.av, ...(gps.pos ? { lat: gps.pos.lat, lng: gps.pos.lng, acc: gps.pos.acc } : {}) } : null, (how, code) => { if (how === 'in') joinRoom(code, n); else { S.find = how; changed(); } });
+}
+export async function joinRoom(code, typed = ''){
+  code = cleanCode(code); if (code.length < 4) return false; reset(); S.code = code; S.typed = typed; S.hosting = false; S.practice = false; S.screen = 'room'; S.waiting = Date.now(); remember(); changed(); await connect(); return true;
 }
 export function practice(modeId, diff, at, bots, extra = {}){   // a game against computer players: no network, no permission, a joystick instead of GPS
   reset(); S.trial = { modeId, diff, at, bots, extra }; const M = MODES[modeId]; Object.assign(S, { code: 'KOKEILU', hosting: true, practice: true, screen: 'room', net: new Loop(), online: true });
@@ -86,7 +94,7 @@ function scatter(roles){   // the practice game begins with everybody in a stree
   for (const id of bots()) { const foe = M.hunters && !M.teams && side(id) !== mine, q = M.coop ? find(5, 35, gps.pos) : foe ? find(Math.min(z.r, 95), 400, gps.pos) : find(15, z.r, gps.pos); if (q) Object.assign(S.players.get(id), { lat: q.lat, lng: q.lng }); }
 }
 export async function leaveRoom(){
-  clearInterval(beat); const net = S.net; S.net = null; S.screen = 'start'; const was = S.practice; reset(); S.hosting = false; S.practice = false; S.code = ''; stopGps(); wake(false); store.del('last'); if (!was && location.hash) history.replaceState(null, '', location.pathname + location.search); emit('left'); changed(); if (net) await net.stop();
+  clearInterval(beat); const net = S.net; if (S.desk && !present(60000).some(id => id !== S.id && !isBot(id))) S.desk.close(); S.net = null; S.screen = 'start'; const was = S.practice; reset(); S.hosting = false; S.practice = false; S.code = ''; stopGps(); wake(false); store.del('last'); if (!was && location.hash) history.replaceState(null, '', location.pathname + location.search); emit('left'); changed(); if (net) await net.stop();
 }
 function remember(){ store.set('last', { code: S.code, t: Date.now() }); if (location.hash.slice(1) !== S.code) history.replaceState(null, '', location.pathname + location.search + '#' + S.code); }
 export const lastRoom = () => { const l = store.get('last'); return l && Date.now() - l.t < 3 * 3600000 ? l : null; };
@@ -148,7 +156,7 @@ function hostTick(now){
     if (S.st.phase === 'end') finished();
     if (S.L.s && (S.L.dirty || Date.now() - liveAt > 6000) && Date.now() - liveAt > 950) { liveAt = Date.now(); const { dirty, ...L } = S.L; S.L.dirty = false; S.net.pub('live', L, { retain: true }); }
   }
-  lastStep = Date.now(); if (bots().length) { for (const id of bots()) S.players.get(id).rx = now; pubBots(); } pubState();
+  lastStep = Date.now(); if (bots().length) { for (const id of bots()) S.players.get(id).rx = now; pubBots(); } pubState(); if (S.desk) S.desk.tick();
 }
 function pubSoon(){ clearTimeout(pubT); pubT = setTimeout(() => pubState(), 250); }
 export function pubState(now = false){   // sent when something changed, and every few seconds anyway in case a phone missed a message
@@ -165,7 +173,7 @@ function takeOver(){ hostSkew = S.skew || 0; S.hosting = true; S.st = { ...S.st,
 // ---------- messages ----------
 const str = (s, n) => String(s ?? '').slice(0, n), fin = (v, d = 0) => Number.isFinite(+v) ? +v : d;
 function onMsg(sub, d){
-  if (sub === 'state') return d && d.phase && MODES[d.mode] && onState(d); if (sub === 'act') return S.hosting && running() && doAct(d); if (sub === 'chat') return d && onChat(d);
+  if (sub === 'state') return d && d.phase && MODES[d.mode] && onState(d); if (sub === 'act') return S.hosting && running() && doAct(d); if (sub === 'chat') return d && onChat(d); if (sub === 'pin') return S.desk.learn(d);
   if (sub === 'live') { if (!S.hosting || !S.L.s) { S.L = d && d.s ? { ...d, rx: Date.now() } : {}; emit('live'); } return; }
   if (sub === 'bots') { if (S.hosting && bots().length) return; const ids = (d || []).map(b => b.id); for (const id of bots()) if (!ids.includes(id)) S.players.delete(id); for (const b of d || []) if (isBot(b.id)) S.players.set(b.id, { ...b, n: str(b.n, 16), acc: 5, rx: clock(), at: Date.now(), t: clock(), bot: 1 }); return; }
   const id = sub.startsWith('p/') && sub.slice(2); if (!id || id === S.id) return;

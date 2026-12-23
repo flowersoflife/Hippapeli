@@ -9,6 +9,7 @@ import { store } from './store.js';
 import { Play } from './ui/play.js';
 import { End } from './ui/end.js';
 import { Update } from './ui/update.js';
+import { Knock } from './ui/share.js';
 import './ui/say.js';
 
 const app = document.getElementById('app'), ui = document.getElementById('ui');
@@ -27,7 +28,7 @@ function App(){
 // A phone on its side is fine for playing but too low for the menus. (Asked from the screen itself: an open keyboard also makes the page low.)
 const turned = () => app.classList.toggle('land', !!screen.orientation && screen.orientation.type.startsWith('landscape') && Math.min(screen.width, screen.height) < 500);
 turned(); if (screen.orientation) screen.orientation.addEventListener('change', turned);
-render(html`<${App} /><${Update} /><div class="rot" aria-hidden="true"><${Ic} n="phone" s=${96} /><b>Käännä puhelin pystyyn</b></div>`, ui);
+render(html`<${App} /><${Update} /><${Knock} /><div class="rot" aria-hidden="true"><${Ic} n="phone" s=${96} /><b>Käännä puhelin pystyyn</b></div>`, ui);
 on('fix', p => { if (!S.practice && p.acc < 80 && Math.random() < .1) store.set('at', { lat: +p.lat.toFixed(5), lng: +p.lng.toFixed(5) }); });
 setTimeout(() => loadMap().catch(() => {}), 1500);   // the map is big, so it is fetched while the player is still choosing
 if (/^(localhost|127\.)/.test(location.hostname)) Object.assign(window, { S, stage });

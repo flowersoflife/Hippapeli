@@ -28,14 +28,15 @@ Kaksi pelaajaa riittää aina, paitsi Petturiin tarvitaan kolme. Laava ja Haamut
 - Sivu on tavallisia ES-moduuleja ilman käännösvaihetta. `app/main.js` valitsee näkymän, `app/game.js` pitää huolen huoneesta ja `app/host.js` ajaa säännöt.
 - Säännöt laskee pelinjohtajan puhelin sekunnin välein. Jos se katoaa, seuraava puhelin jatkaa samasta kohdasta.
 - `app/modes/<mode>.js` on moden säännöt ja `app/ui/hud/<mode>.js` sen pelinäkymä. Värit ja kirjasimet ovat tiedostossa `css/modes.css` ja kartan ulkoasu tiedostossa `app/map/style.js`.
-- Viestit kulkevat kahden julkisen MQTT-palvelimen kautta salattuina. Avain lasketaan pelikoodista, joten palvelin ei näe nimiä eikä sijainteja. Kuka tahansa, joka tietää koodin, pääsee mukaan.
+- Viestit kulkevat kahden julkisen MQTT-palvelimen kautta salattuina. Avain lasketaan huoneen pitkästä koodista, joka on linkissä ja QR-koodissa, joten palvelin ei näe nimiä eikä sijainteja. Kuka tahansa, jolla on linkki, pääsee mukaan.
+- Kaverille sanottava koodi on kaksi numeroa (10–99, `app/pin.js`). Se ei avaa peliä itse, vaan vie pelinjohtajan puhelimen luo: noin kilometrin sisällä oleva pääsee heti mukaan, muista kysytään pelinjohtajalta. Peli varaa itselleen vapaan numeron, ja numero vapautuu, kun pelistä ei ole kuulunut 10 minuuttiin.
 - Kartta tulee OpenFreeMapista (OpenStreetMap). Ikonit, kirjasimet ja kirjastot ovat mukana tässä repossa, lisenssit ovat tiedostossa `lib/LICENSES.txt`.
 
 ## Kehitys
 
 ```sh
 python3 -m http.server 8000          # avaa http://localhost:8000
-node --test test/*.test.mjs          # säännöt ja julkaisulista
+node --test test/*.test.mjs          # säännöt, pelikoodit ja julkaisulista
 node test/sim.mjs laava 20 1,4,8     # 20 peliä boteilla joka asetuksella, tulosteena tilastot
 node test/fingers.mjs http://localhost:8000 # napauttaa joka moden valikot läpi selaimessa (vaatii Playwrightin)
 ```

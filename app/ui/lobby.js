@@ -6,7 +6,8 @@ import { gps } from '../gps.js';
 import { store } from '../store.js';
 import { isBot } from '../util.js';
 import { TABS, tabsOf, PANEL, Facts } from './settings.js';
-import { ShareSheet, sendLink, pretty } from './share.js';
+import { ShareSheet, sendLink, Pin } from './share.js';
+import { JoinSheet } from './start.js';
 import { Diff } from './gallery.js';
 import { Scene } from './scenes.js';
 import { Drawer } from './drawer.js';
@@ -15,9 +16,9 @@ import { sfx } from '../sound.js';
 
 function Who({ host, share }){
   const M = mode(), o = S.st.o, ids = present(), pick = o.roleMode === 'pick' && (M.hunters || M.teams), [ask, setAsk] = useState(null); const hunt = pick && Object.keys(M.roles).find(r => M.side(r) === 'hunt') || Object.keys(M.roles)[0], prey = pick && Object.keys(M.roles).find(r => M.side(r) === 'prey') || Object.keys(M.roles)[1];
-  return html`<div class="codebar"><button type="button" class="code num-f" onClick=${press(share)} aria-label="Näytä QR-koodi"><small>KOODI</small>${pretty(S.code)}</button><${Round} i="qr" label="QR-koodi" onClick=${share} s=${26} /><${Round} i="share" label="Lähetä linkki" onClick=${sendLink} s=${23} /></div>
+  return html`<div class="codebar"><button type="button" class="code" onClick=${press(share)} aria-label="Näytä QR-koodi"><small>KOODI</small><${Pin} /></button><${Round} i="qr" label="QR-koodi" onClick=${share} s=${26} /><${Round} i="share" label="Lähetä linkki" onClick=${sendLink} s=${23} /></div>
     <div class="who">${ids.map(id => html`<button type="button" key=${id} class=${cx('w', id === S.id && 'me')} disabled=${!host || id === S.id} onClick=${press(() => setAsk(id))}><${Face} av=${faceOf(id)} s=${54} ring=${id === S.st.host ? '#ffb703' : 'var(--c1)'} />${id === S.st.host ? html`<i class="crown"><${Ic} n="crown" s=${22} /></i>` : null}${pick ? html`<i class="role"><${Ic} n=${M.roles[o.pick.includes(id) ? hunt : prey].ic} s=${24} /></i>` : null}<span>${nameOf(id).replace('Botti ', '')}</span></button>`)}${host ? html`<button type="button" class="w add" onClick=${press(() => addBots(1))}><i><${Li} n="bot" s=${28} /></i><span>+ Botti</span></button>` : null}</div>
-    ${ids.length < 2 ? html`<p class="note"><${Li} n="qr" s=${20} />Näytä kavereille QR-koodi tai lisää botteja.</p>` : null}
+    ${ids.length < 2 ? html`<p class="note"><${Li} n="voice" s=${20} />Kerro kavereille koodi tai lisää botteja.</p>` : null}
     ${ask ? html`<${Sheet} title=${nameOf(ask)} ic=${faceOf(ask)} close=${() => setAsk(null)}><${Btn} c="danger wide" onClick=${() => { isBot(ask) ? dropBot(ask) : kick(ask); setAsk(null); }}><${Li} n="trash" s=${22} />Poista pelistä<//><//>` : null}`;
 }
 const How = ({ M }) => html`<ul class="how mini">${M.how.map(([ic, t]) => html`<li><${Ic} n=${ic} s=${30} /><span>${t}</span></li>`)}</ul>`;
@@ -42,6 +43,8 @@ export function Lobby({ gallery }){
     ${sheet === 'leave' ? html`<${Sheet} title="Poistutko pelistä?" ic="house" close=${() => setSheet('')}><div class="two"><${Btn} c="danger" onClick=${leaveRoom}>Poistu<//><${Btn} c="soft" onClick=${() => setSheet('')}>Jää<//></div><//>` : null}</div>`;
 }
 // While the phone looks for the game.
+const NEWS = { dial: ['Yhdistetään…'], look: ['Etsitään peliä…'], wait: ['Odotetaan lupaa…', 'Pelinjohtajan puhelin kysyy, pääsetkö mukaan.'], no: ['Et päässyt mukaan', 'Pelinjohtaja ei hyväksynyt pyyntöä.'], none: ['Peliä ei löydy', 'Tarkista koodi. Pelinjohtajan pitää pitää peli auki puhelimessaan.'] };
 export function Wait(){
-  useS(); return html`<div class="wait"><div class="st-radar sm"><i class="r1"></i><i class="r2"></i><i class="cr"></i><b class="sweep"></b></div><h2 class="fd">${S.missing ? 'Peliä ei löydy' : S.online ? 'Etsitään peliä…' : 'Yhdistetään…'}</h2><div class="code num-f">${pretty(S.code)}</div><p>${S.missing ? 'Tarkista koodi. Pelinjohtajan pitää pitää peli auki puhelimessaan.' : ''}</p><${Btn} c="soft" onClick=${leaveRoom}><${Li} n="back" s=${22} />Takaisin<//></div>`;
+  useS(); const [again, retry] = useState(false), k = S.find || (S.missing ? 'none' : S.online ? 'look' : 'dial'), [h, p] = NEWS[k], bad = k === 'no' || k === 'none';
+  return html`<div class="wait"><div class="st-radar sm"><i class="r1"></i><i class="r2"></i><i class="cr"></i><b class="sweep"></b></div>${S.typed ? html`<div class="pin num-f">${S.typed}</div>` : null}<h2 class="fd">${h}</h2><p>${p}</p><div class="two">${bad && S.typed ? html`<${Btn} onClick=${() => retry(true)}><${Li} n="edit" s=${20} />Koodi<//>` : null}<${Btn} c="soft" onClick=${leaveRoom}><${Li} n="back" s=${22} />Takaisin<//></div></div>${again ? html`<${JoinSheet} close=${() => retry(false)} />` : null}`;
 }

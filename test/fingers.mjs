@@ -17,7 +17,8 @@ const missed = () => {   // runs on the page: the controls of the topmost layer 
 async function check(mode){
   const cx = await browser.newContext({ viewport: { width: W, height: H }, hasTouch: true, isMobile: true, permissions: ['geolocation'], geolocation: { latitude: 60.2142, longitude: 24.9502 } }), p = await cx.newPage();
   const fail = t => { bad++; console.log(mode + ':', t); }, see = async where => { for (const x of await p.evaluate(missed)) fail(where + ', ei osu: ' + x); };
-  const tap = async (sel, n = 0) => { const q = await p.locator(sel).nth(n).boundingBox({ timeout: 4000 }).catch(() => null); if (!q) return fail('ei löydy: ' + sel); await p.touchscreen.tap(q.x + q.width / 2, q.y + q.height / 2); await p.waitForTimeout(320); };
+  const still = async (sel, n) => { let was = ''; for (let i = 0; i < 40; i++) { const q = await p.locator(sel).nth(n).boundingBox({ timeout: 4000 }).catch(() => null), now = JSON.stringify(q); if (q && now === was && q.y + q.height / 2 < H) return q; was = now; await p.waitForTimeout(120); } return null; };   // a finger waits until the button has slid into place
+  const tap = async (sel, n = 0) => { const q = await still(sel, n); if (!q) return fail('ei löydy: ' + sel); await p.touchscreen.tap(q.x + q.width / 2, q.y + q.height / 2); await p.waitForTimeout(320); };
   p.on('pageerror', e => fail('virhe: ' + e.message));
   await p.goto(url); await p.evaluate(async ([base, m]) => { localStorage.hp_name = '"Testi"'; const g = await import(base + 'app/game.js'); window.game = g; g.S.n = 'Testi'; g.practice(m, 1, { lat: 60.2142, lng: 24.9502 }, 5); }, [url, mode]);
   await p.waitForSelector('.in-p', { timeout: 12000 }); await see('ohje'); await tap('.in-p .btn:not(.hold)');
