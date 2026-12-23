@@ -1,0 +1,31 @@
+/* Every mode has its own world: colours, lettering, and panels made of its own material. */
+:root,[data-mode=perus]{--bg:#06150f;--ink:#e9fff4;--dim:#86bfa6;--c1:#3fffa0;--onc1:#04140d;--c2:#ffb703;--panel:#082419e8;--panel2:#0a2a1e;--inset:#04120dcc;--soft:#12402f;--bd:1.5px solid #3fffa04d;--rad:18px;--brad:999px;--sh:0 6px 22px #0008,0 0 18px #3fffa01a;
+ --btn:radial-gradient(circle at 30% 20%,#ffd96b,#ffb703 58%,#e09500);--btnInk:#2a1a00;--btnEdge:#a86c00;--btnGlow:#ffb70340;--fd:Russo,sans-serif;--fw:400;--bfs:18px;--bls:.05em;--btt:none;--bbd:0}
+[data-mode=zombi]{--bg:#0b1007;--ink:#eef8d6;--dim:#a3b283;--c1:#a4e84a;--onc1:#142004;--c2:#ff5a4a;--panel:#1a2411ee;--panel2:#1c2712;--inset:#0b1006cc;--soft:#33432099;--bd:2px solid #53692f;--rad:12px;--brad:14px 20px 12px 22px;--sh:0 6px 22px #000a;
+ --btn:linear-gradient(#c9f56e,#8bcc2c);--btnInk:#142004;--btnEdge:#48740e;--btnGlow:#a4e84a33;--fd:Wet,sans-serif;--bfs:19px;--bls:.02em;--btt:uppercase}
+[data-mode=ryosto]{--bg:#0b1020;--ink:#f3f5ff;--dim:#a4aed4;--c1:#ffc531;--onc1:#251a00;--c2:#4c93ff;--panel:#111a38ee;--panel2:#131d40;--inset:#070c1ecc;--soft:#28356c;--bd:1.5px solid #ffc53177;--rad:8px;--brad:8px;--sh:0 6px 22px #000a,inset 0 0 0 2px #0b1020,inset 0 0 0 3px #ffc53126;
+ --btn:linear-gradient(100deg,#ffb400,#ffe28a 48%,#ffb400);--btnInk:#251a00;--btnEdge:#8f5f00;--btnGlow:#ffc53133;--fd:Stencil,sans-serif;--bfs:20px;--bls:.05em;--btt:uppercase}
+[data-mode=avaruus]{--bg:#070819;--ink:#eaf2ff;--dim:#9fb0e6;--c1:#a78bff;--onc1:#0c0626;--c2:#53e0ff;--panel:#14153fd9;--panel2:#16174a;--inset:#07081fcc;--soft:#2d2f7a;--bd:1.5px solid #53e0ff66;--rad:14px;--brad:12px;--sh:0 6px 24px #0009,inset 0 0 26px #53e0ff1f;
+ --btn:linear-gradient(100deg,#8f6bff,#53e0ff);--btnInk:#0a0524;--btnEdge:#3a2a9e;--btnGlow:#7d7bff44;--fd:Audiowide,sans-serif;--bfs:16.5px;--bls:.02em;--btt:uppercase}
+[data-mode=joulu]{--bg:#16305e;--ink:#fff7ea;--dim:#ffd0c4;--c1:#ffd45e;--onc1:#4a1200;--c2:#5be08a;--panel:#a51d2bf2;--panel2:#9c1a28;--inset:#5f0c17b8;--soft:#c93a45;--bd:2px solid #ffd45e88;--rad:20px;--brad:22px;--sh:0 6px 20px #0c1c3d88;
+ --btn:linear-gradient(#3fce78,#1c9450);--btnInk:#fff;--btnEdge:#0d5c2f;--btnGlow:#1c945044;--fd:Sansita,serif;--fw:800;--bfs:21px;--bls:0;--btt:none}
+[data-mode=haamut]{--bg:#02020a;--ink:#eef0ff;--dim:#8e9be0;--c1:#ffe14d;--onc1:#1c1400;--c2:#ff5ad1;--panel:#04051aee;--panel2:#05061f;--inset:#0a0d33cc;--soft:#141a5c;--bd:2.5px solid #2f55ff;--rad:10px;--brad:8px;--sh:0 0 0 2px #02020a,0 0 0 3.5px #2f55ff99,0 0 22px #2f55ff44;
+ --btn:#ffe14d;--btnInk:#1c1400;--btnEdge:#b06a00;--btnGlow:#ffe14d33;--fd:Press,monospace;--bfs:13.5px;--bls:0;--btt:uppercase}
+[data-mode=vari]{--bg:#e9ecf2;--ink:#1c2130;--dim:#69718a;--c1:#ff3d5e;--onc1:#fff;--c2:#2f8bff;--panel:#fffffff2;--panel2:#fff;--inset:#e8ebf3;--soft:#d9deea;--bd:3px solid #1c2130;--rad:22px;--brad:22px;--sh:0 6px 0 #1c213026,0 10px 24px #1c213033;
+ --btn:linear-gradient(100deg,#ff3d5e 0 49.5%,#2f8bff 50.5%);--btnInk:#fff;--btnEdge:#1c2130;--btnGlow:#1c213022;--fd:Titan,sans-serif;--bfs:20px;--bls:.02em;--btt:none;--bbd:3px solid #1c2130;--bnInk:#fff}
+[data-mode=vari][data-team=red]{--btn:#ff3d5e}[data-mode=vari][data-team=blue]{--c1:#2f8bff;--c2:#ff3d5e;--btn:#2f8bff}
+[data-mode=petturi]{--bg:#ddd0b2;--ink:#2a2015;--dim:#7b6a4e;--c1:#a3201a;--onc1:#fdf6e4;--c2:#1f5c4a;--panel:#f6edd8f5;--panel2:#f4ead2;--inset:#e2d4b3;--soft:#d9c9a3;--bd:1.5px solid #2a2015;--rad:4px;--brad:6px;--sh:0 3px 0 #2a201533,0 10px 22px #2a201555;
+ --btn:#2a2015;--btnInk:#f6edd8;--btnEdge:#a3201a;--btnGlow:#2a201533;--fd:Elite,serif;--bfs:19px;--bls:.02em;--btt:none}
+[data-mode=pommi]{--bg:#ffc62e;--ink:#24140a;--dim:#8a5a24;--c1:#ff3b1f;--onc1:#fff;--c2:#1479ff;--panel:#fff8e2;--panel2:#fff8e2;--inset:#ffe39a;--soft:#ffd15c;--bd:3px solid #24140a;--rad:16px;--brad:16px;--sh:4px 5px 0 #24140a;
+ --btn:linear-gradient(#ff6a3d,#ff2f12);--btnInk:#fff;--btnEdge:#24140a;--btnGlow:#0000;--fd:Bangers,sans-serif;--bfs:25px;--bls:.05em;--btt:none;--bbd:3px solid #24140a}
+[data-mode=laava]{--bg:#120b0a;--ink:#fff1e4;--dim:#d3a58e;--c1:#ff7a2b;--onc1:#2a0a00;--c2:#ffd23f;--panel:#1d1312ee;--panel2:#211514;--inset:#0d0707cc;--soft:#45281f;--bd:2px solid #ff6a2b88;--rad:14px;--brad:16px;--sh:0 6px 22px #000b,inset 0 0 24px #ff5a1f24;
+ --btn:linear-gradient(#ffd23f,#ff7a1f 55%,#e8380d);--btnInk:#2a0a00;--btnEdge:#7c1a05;--btnGlow:#ff5a1f55;--fd:Rammetto,sans-serif;--bfs:16.5px;--bls:0;--btt:none}
+
+/* materials: what the panels of each mode are made of */
+[data-mode=zombi] .hud-p:before,[data-mode=zombi] .mat:before{content:"";position:absolute;left:14px;right:14px;top:-2px;height:5px;background:repeating-linear-gradient(-45deg,#e6c84a 0 8px,#1a1a10 8px 16px);opacity:.75;border-radius:0 0 3px 3px}
+[data-mode=ryosto] .mat,[data-mode=ryosto] .hud-p{clip-path:none}
+[data-mode=avaruus] .hud-p:after,[data-mode=avaruus] .mat:after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:repeating-linear-gradient(#53e0ff0f 0 1px,#0000 1px 4px)}
+[data-mode=joulu] .hud-p:before,[data-mode=joulu] .mat:before{content:"";position:absolute;left:8px;right:8px;top:-7px;height:13px;background:radial-gradient(circle at 9px 5px,#fff 8px,#0000 8.5px) 0 0/17px 13px repeat-x,linear-gradient(#fff,#fff) 0 0/100% 6px no-repeat;border-radius:9px 9px 0 0;filter:drop-shadow(0 2px 1px #0c1c3d33)}
+[data-mode=petturi] .mat:after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;background:repeating-linear-gradient(#0000 0 27px,#2a20150f 27px 28px)}
+[data-mode=pommi] .mat:after,[data-mode=pommi] .hud-p:after{content:"";position:absolute;right:0;bottom:0;width:46%;height:70%;pointer-events:none;border-radius:0 0 13px;background:radial-gradient(circle,#ff9d1f 26%,#0000 29%) 0 0/8px 8px;-webkit-mask:linear-gradient(135deg,#0000 45%,#000);mask:linear-gradient(135deg,#0000 45%,#000);opacity:.4}
+[data-mode=laava] .hud-p:before,[data-mode=laava] .mat:before{content:"";position:absolute;left:10%;right:10%;bottom:-2px;height:3px;border-radius:2px;background:linear-gradient(90deg,#0000,#ffd23f,#ff5a1f,#ffd23f,#0000);filter:blur(.4px) drop-shadow(0 0 5px #ff5a1f)}

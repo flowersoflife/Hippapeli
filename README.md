@@ -1,26 +1,46 @@
+![Hippapeli](assets/brand/share.jpg)
+
 # Hippapeli
 
-Puhelimen selaimessa toimiva GPS-hippapeli (työnimi). Tämä on ensimmäinen testi: pelaajat liittyvät samaan peliin koodilla ja näkevät toistensa sijainnin kartalla.
+Kymmenen GPS-ulkopeliä puhelimen selaimessa. Yksi luo pelin, muut liittyvät linkillä, koodilla tai QR-koodilla. Mitään ei tarvitse asentaa, mutta pelin voi lisätä aloitusnäyttöön.
 
-- `index.html` – koko sovellus yhdessä tiedostossa (Leaflet + OpenStreetMap, sijainnit MQTT:n kautta)
-- Julkaistaan GitHub Pagesilla
-
-Huom: testiversio käyttää julkista MQTT-testipalvelinta, joten sijainnit näkee kuka tahansa, joka tietää pelin koodin.
+**Pelaa: https://flowersoflife.github.io/Hippapeli/**
 
 ## Modet
 
-Pelinjohtaja valitsee moden asetusten ensimmäisestä välilehdestä. Mode tuo teeman, roolien nimet, valmiit asetukset, kerättävät tavarat, minipelit ja oman voittotavan. Modet ovat `index.html`:n `THEMES`-taulussa, ja uuden saa lisäämällä siihen rivin sekä värit CSS:ään (`body[data-theme=…]`).
+| Mode | Paras määrä | Tavoite | Mikä tekee siitä vaikean |
+| --- | --- | --- | --- |
+| 🌋 Laava | 1–10 | Ehdi saarelle ennen kuin laava nousee | Kymmenen tasoa: harhasaaria, pimeyttä, meteoreja. Vauhti kasvaa 4 km/h:sta yli 12 km/h:iin |
+| 🎯 Perus | 3–20 | Pysy piilossa, kun raja sulkeutuu | Paljastukset, tutka, piippari ja tehtävät |
+| 🧟 Zombit | 4–12 | Kerää tarvikkeet, valtaa radiomasto, ehdi helikopteriin | Juoksu kuuluu zombeille, purema tarttuu |
+| 💰 Ryöstö | 4–12 | Vie saalis pakoautoon | Raskas reppu, etsintätähdet ja vankila |
+| 👻 Haamut | 1–8 | Napatkaa haamut kolmena yönä | Neljä erilaista haamua ja Haamukuningas |
+| 👽 Avaruus | 4–12 | Korjatkaa aluksen kuusi osaa | Happi loppuu, alieneilla on omat kykynsä |
+| 🕵️ Petturi | 5–12 | Löytäkää petturi tai tehkää tehtävät | Salaiset roolit, sabotaasit, kokoukset |
+| 🎨 Värisota | 4–16 | Maalatkaa kartta juoksemalla | Kierretty alue täyttyy, suihkulähteet maalaavat |
+| 💣 Pommi | 4–16 | Älä jää pommin kanssa | Neljä pommia, rohkeus palkitaan |
+| 🎅 Joulu | 3–12 | Kerää eniten lahjoja | Värisarjat, Nuuttipukki, loppukiri tuplapistein |
 
-Neljä viimeistä pelataan kokonaan omilla säännöillä, ilman tavallisia etsijöitä ja pakenijoita. Niillä on oma `play`-olio (roolit, näkyvyys, säännöt, painikkeet, voitto). Säännöt ajaa pelinjohtajan puhelin, joten sen näytön pitää pysyä päällä.
+Kaksi pelaajaa riittää aina, paitsi Petturiin tarvitaan kolme. Laava ja Haamut toimivat yksinkin, ja puuttuvat pelaajat voi korvata boteilla. Jokaisessa modessa on neljä vaikeustasoa ja omat säätönsä. **Kokeile** käynnistää harjoituspelin sohvalla ilman GPS:ää.
 
-| Mode | Voitto |
-| --- | --- |
-| 🎯 Perus | tavallinen hippa |
-| 🧟 Zombit | selviydy loppuun tai ehdi helikopteriin, kiinni jäänyt muuttuu zombiksi |
-| 💰 Ryöstö | kerää saalis ja ehdi pakoautolle |
-| 👽 Avaruus | korjatkaa aluksen osat minipeleillä |
-| 🎅 Joulu | eniten lahjoja, kukaan ei putoa |
-| 👻 Haamut | yhteispeli: napatkaa pelin ohjaamat haamut ennen kuin kaikki jäätyvät (1+ pelaajaa) |
-| 🎨 Värisota | kaksi joukkuetta maalaa karttaa juoksemalla, enemmän ruutuja voittaa (2+) |
-| 🕵️ Petturi | agentit tekevät tehtäviä, salainen petturi tainnuttaa, äänestys ratkaisee (3+) |
-| 💣 Pommi | heitä pommi lähellä olevalle ennen räjähdystä, viimeinen elossa voittaa (2+) |
+## Miten se toimii
+
+- Sivu on tavallisia ES-moduuleja ilman käännösvaihetta. `app/main.js` valitsee näkymän, `app/game.js` pitää huolen huoneesta ja `app/host.js` ajaa säännöt.
+- Säännöt laskee pelinjohtajan puhelin sekunnin välein. Jos se katoaa, seuraava puhelin jatkaa samasta kohdasta.
+- `app/modes/<mode>.js` on moden säännöt ja `app/ui/hud/<mode>.js` sen pelinäkymä. Värit ja kirjasimet ovat tiedostossa `css/modes.css` ja kartan ulkoasu tiedostossa `app/map/style.js`.
+- Viestit kulkevat kahden julkisen MQTT-palvelimen kautta salattuina. Avain lasketaan pelikoodista, joten palvelin ei näe nimiä eikä sijainteja. Kuka tahansa, joka tietää koodin, pääsee mukaan.
+- Kartta tulee OpenFreeMapista (OpenStreetMap). Ikonit, kirjasimet ja kirjastot ovat mukana tässä repossa, lisenssit ovat tiedostossa `lib/LICENSES.txt`.
+
+## Kehitys
+
+```sh
+python3 -m http.server 8000          # avaa http://localhost:8000
+node --test test/*.test.mjs          # säännöt ja julkaisulista
+node test/sim.mjs laava 20 1,4,8     # 20 peliä boteilla joka asetuksella, tulosteena tilastot
+```
+
+## Julkaisu
+
+Pages julkaisee `main`-haaran juuren. Aja ennen yhdistämistä `node tools/release.mjs`: se kirjoittaa version ja tiedostolistan tiedostoihin `index.html`, `sw.js` ja `version.json`. Puhelimet hakevat uuden version sen perusteella kokonaisena, joten ilman sitä pelaajat jäävät vanhaan versioon.
+
+Kuvakkeet ja jakokuva syntyvät tiedostosta `tools/brand.html` komennolla `node tools/brand.mjs`, ja `tools/assets.mjs` kopioi ikonit ja kirjastot.
