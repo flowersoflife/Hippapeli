@@ -23,7 +23,8 @@ function Who({ host, share }){
 const How = ({ M }) => html`<ul class="how mini">${M.how.map(([ic, t]) => html`<li><${Ic} n=${ic} s=${30} /><span>${t}</span></li>`)}</ul>`;
 
 export function Lobby({ gallery }){
-  useS(); const st = S.st, M = mode(), host = S.hosting, o = st.o, tabs = host ? tabsOf(M) : ['who', 'game'], [tab, setTab] = useState('who'), [sheet, setSheet] = useState(''), box = useRef(null), t = tabs.includes(tab) ? tab : 'who', P = PANEL[t], why = host ? whyNot() : '', [big, setBig] = useState(false);
+  useS(); if (!S.st) return null;
+  const st = S.st, M = mode(), host = S.hosting, o = st.o, tabs = host ? tabsOf(M) : ['who', 'game'], [tab, setTab] = useState('who'), [sheet, setSheet] = useState(''), box = useRef(null), t = tabs.includes(tab) ? tab : 'who', P = PANEL[t], why = host ? whyNot() : '', [big, setBig] = useState(false);
   const draws = host && (t === 'area' || (t === 'edge' && o.shrink !== 'off' && (o.endMode === 'custom' || o.wander === 'pick')) || (t === 'task' && o.taskOn === 'on')), room = v => { stage.big = v; setBig(v); };
   const pen = t === 'area' ? k => { setShape(k); stage.sel = -1; } : t === 'edge' && o.endMode === 'custom' ? k => stage.newEnd(k) : null, drawn = t === 'area' ? st.zone : o.endZone, kind = !drawn ? '' : drawn.type === 'circle' ? 'circle' : drawn.pts.length === 4 ? 'square' : 'poly';
   useEffect(() => on('draw', () => room(true)), []);

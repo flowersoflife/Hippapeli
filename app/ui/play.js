@@ -45,7 +45,8 @@ function Intro({ v, close }){
 }
 
 export function Play(){
-  useS(); const st = S.st, H = HUDS[st.mode], v = look(), [sheet, setSheet] = useState(''), [seen, setSeen] = useState(0), top = useRef(null), low = useRef(null), quick = v.now > st.startAt + 20000;
+  useS(); if (!S.st) return null;   // just left the room
+  const st = S.st, H = HUDS[st.mode], v = look(), [sheet, setSheet] = useState(''), [seen, setSeen] = useState(0), top = useRef(null), low = useRef(null), quick = v.now > st.startAt + 20000;
   useEffect(() => { const f = () => { if (top.current && low.current) { const h = top.current.firstChild.offsetHeight + top.current.firstChild.offsetTop, a = document.getElementById('app').style; setPad({ top: h + 10, bottom: low.current.offsetHeight + 26 }); a.setProperty('--hud', h + 6 + 'px'); a.setProperty('--low', low.current.offsetHeight + 8 + 'px'); } }; f(); const r = new ResizeObserver(f); r.observe(top.current); r.observe(low.current); return () => { r.disconnect(); document.getElementById('app').style.removeProperty('--hud'); }; }, []);
   const intro = seen !== st.startAt && !quick && v.now < st.startAt + 9000, pre = Math.ceil((st.startAt - v.now) / 1000), halt = S.practice && (intro || sheet === 'menu'); useEffect(() => { pause(!!halt); }, [halt]);
   const out = v.out && v.o.outLimit ? Math.max(0, v.o.outLimit - v.out / 1000) : 0, warn = v.out && v.on ? { ic: 'warn', t: v.o.outLimit ? 'Takaisin rajan sisään! ' + Math.ceil(out) + ' s' : 'Olet rajan ulkopuolella', c: 'bad' } : null, goal = warn || (H.goal && H.goal(v)) || null, acts = (H.acts && v.role !== 'out' && H.acts(v)) || [], bag = (H.bag && H.bag(v)) || [], main = acts.filter(a => a.main).slice(0, 1), side = acts.filter(a => !main.includes(a));
