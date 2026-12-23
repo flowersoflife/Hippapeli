@@ -1,8 +1,9 @@
 // The first screen: the radar menu. Who you are, make a game, join one, or practise against computer players.
 import { html, useState, useEffect, useRef, Ic, Li, Btn, Round, Face, FACES, Sheet, press, toast, cx } from './kit.js';
-import { S, setMe, joinRoom, lastRoom } from '../game.js';
+import { S, setMe, joinRoom, joinPin, lastRoom } from '../game.js';
 import { MODES, MODE_IDS } from '../modes/index.js';
 import { cleanCode } from '../net.js';
+import { isPin } from '../pin.js';
 import { Scene } from './scenes.js';
 import { best } from '../record.js';
 import { Own } from './drawer.js';
@@ -13,18 +14,21 @@ export function NameSheet({ close, then }){
   return html`<${Sheet} close=${close} title="Kuka sinä olet?"><div class="me-big"><${Face} av=${av} s=${108} /><input ref=${ref} class="inp big" maxlength="14" placeholder="Nimi" aria-label="Nimi" value=${n} onInput=${e => setN(e.target.value)} onKeyDown=${e => e.key === 'Enter' && go()} /></div>
     <div class="faces">${Object.keys(FACES).map(k => html`<button type="button" class=${k === av ? 'on' : ''} aria-label=${k} onClick=${press(() => setAv(k))}><${Face} av=${k} s=${52} /></button>`)}</div><${Btn} c="wide" onClick=${go}><${Li} n="check" s=${24} w=${3} />VALMIS<//><//>`;
 }
-export function JoinSheet({ close, code = '' }){
-  const [c, setC] = useState(code), ref = useRef(null); useEffect(() => { if (!code && ref.current) ref.current.focus(); }, []);
-  const go = async () => { if (cleanCode(c).length < 4) return toast('oldkey', 'Koodissa on 8 merkkiä'); close(); joinRoom(c); };
-  return html`<${Sheet} close=${close} title="Liity peliin" ic="oldkey"><input ref=${ref} class="inp code" maxlength="9" placeholder="KOODI" autocapitalize="characters" autocomplete="off" spellcheck=${false} aria-label="Pelikoodi" value=${c.length > 4 ? c.slice(0, 4) + ' ' + c.slice(4) : c} onInput=${e => setC(cleanCode(e.target.value))} onKeyDown=${e => e.key === 'Enter' && go()} />
-    <p class="note"><${Li} n="camera" s=${20} />Voit myös osoittaa puhelimen kameralla pelinjohtajan QR-koodia.</p><${Btn} c="wide" onClick=${go}><${Li} n="enter" s=${24} w=${2.6} />LIITY<//><//>`;
+export function JoinSheet({ close, code = '' }){   // two digits on big keys; with a link or a QR code there is nothing to type
+  const [c, setC] = useState(''), cur = useRef(''), go = v => { close(); isPin(v) ? joinPin(v) : joinRoom(v); };
+  const put = k => { const v = k === 'x' ? cur.current.slice(0, -1) : cur.current + k; if (v.length > 2 || v === '0') return; cur.current = v; setC(v); if (v.length === 2) setTimeout(() => cur.current === v && go(v), 280); };
+  useEffect(() => { if (code) return; const f = e => /^\d$/.test(e.key) ? put(e.key) : e.key === 'Backspace' && put('x'); addEventListener('keydown', f); return () => { cur.current = ''; removeEventListener('keydown', f); }; }, []);
+  if (code) return html`<${Sheet} close=${close} title="Liity peliin" ic="party"><div class="me-big"><${Face} av=${S.av} s=${96} />${isPin(code) ? html`<div class="pin num-f">${code}</div>` : html`<b>Kaveri kutsui sinut mukaan</b>`}</div><${Btn} c="wide xl" onClick=${() => go(code)}><${Li} n="enter" s=${26} w=${2.6} />LIITY<//><//>`;
+  return html`<${Sheet} close=${close} title="Pelin koodi" ic="oldkey"><div class="slots num-f" role="status" aria-label=${'Koodi ' + c}>${[0, 1].map(i => html`<b class=${cx(c[i] && 'full', c.length === i && 'next')}>${c[i] || ''}</b>`)}</div>
+    <div class="keys num-f">${['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', 'x'].map(k => k ? html`<button type="button" aria-label=${k === 'x' ? 'Pyyhi' : k} onClick=${press(() => put(k))}>${k === 'x' ? html`<${Li} n="del" s=${32} />` : k}</button>` : html`<i></i>`)}</div>
+    <p class="note"><${Li} n="camera" s=${20} />Voit myös osoittaa puhelimen kameralla kaverin QR-koodia.</p><//>`;
 }
-const HELP = [['pin', 'Peli pelataan ulkona. Puhelin tietää, missä olet kartalla'], ['crown', 'Yksi luo pelin ja valitsee pelimuodon. Muut liittyvät koodilla tai QR-koodilla'], ['joystick', 'Kokeile antaa harjoitella sohvalla botteja vastaan'], ['phone', 'Pidä näyttö päällä ja selain auki pelin ajan'], ['warn', 'Katso eteesi, älä juokse kadulle äläkä mene toisten pihoille']];
+const HELP = [['pin', 'Peli pelataan ulkona. Puhelin tietää, missä olet kartalla'], ['crown', 'Yksi luo pelin ja valitsee pelimuodon. Muut liittyvät kahden numeron koodilla tai QR-koodilla'], ['joystick', 'Kokeile antaa harjoitella sohvalla botteja vastaan'], ['phone', 'Pidä näyttö päällä ja selain auki pelin ajan'], ['warn', 'Katso eteesi, älä juokse kadulle äläkä mene toisten pihoille']];
 export function HelpSheet({ close }){ return html`<${Sheet} close=${close} title="Näin pelataan" ic="map"><ul class="how">${HELP.map(([ic, t]) => html`<li><${Ic} n=${ic} s=${38} /><span>${t}</span></li>`)}</ul><//>`; }
 
 export function Start({ open }){
   const [sheet, setSheet] = useState(null), last = lastRoom(), need = f => () => S.n ? f() : setSheet({ k: 'name', then: f }), rec = best();
-  useEffect(() => { const c = cleanCode(location.hash.slice(1)); if (c.length >= 4 && !S.hash) { S.hash = c; if (last && last.code === c && S.n && Date.now() - last.t < 3600000) joinRoom(c); else if (S.n) setSheet({ k: 'join', code: c }); else setSheet({ k: 'name', then: () => setSheet({ k: 'join', code: c }) }); } }, []);
+  useEffect(() => { const c = cleanCode(location.hash.slice(1)); if ((c.length >= 4 || isPin(c)) && !S.hash) { S.hash = c; if (last && last.code === c && S.n && Date.now() - last.t < 3600000) joinRoom(c); else if (S.n) setSheet({ k: 'join', code: c }); else setSheet({ k: 'name', then: () => setSheet({ k: 'join', code: c }) }); } }, []);
   const blips = [['ghost', 27, 26], ['zombie', 74, 34], ['volcano', 63, 73], ['money', 24, 68], ['bomb', 50, 15], ['rocket', 84, 58]];
   return html`<div class="start"><div class="st-top"><button type="button" class="st-me" onClick=${press(() => setSheet({ k: 'name' }))}><${Face} av=${S.av} s=${46} ring="#ffb703" /><b>${S.n || 'Kuka olet?'}</b><${Li} n="edit" s=${15} /></button><span class="grow"></span><${Round} i="help" label="Ohje" onClick=${() => setSheet({ k: 'help' })} /><${Round} i="gear" label="Omat asetukset" onClick=${() => setSheet({ k: 'own' })} /></div>
     <h1 class="st-logo">HIPPAPELI<small>GPS-HIPPA PUHELIMELLE</small></h1>
