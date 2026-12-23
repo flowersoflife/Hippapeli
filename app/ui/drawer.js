@@ -20,7 +20,8 @@ export function Own(){
 
 // The menu during a room: players and their numbers, how to play, and this phone's own choices.
 function People(){
-  useS(); const M = mode(), st = S.st, run = running(), see = !run || st.o.stats === 'all' || st.o.stats === M.side(M.role(st.g, S.id)), ids = [...new Set([...present(), ...(run ? st.ids : [])])], hid = st.mode === 'petturi' && run, m = id => id === S.id ? S.m : (S.players.get(id) || {}).m || 0;
+  useS(); if (!S.st) return null;
+  const M = mode(), st = S.st, run = running(), see = !run || st.o.stats === 'all' || st.o.stats === M.side(M.role(st.g, S.id)), ids = [...new Set([...present(), ...(run ? st.ids : [])])], hid = st.mode === 'petturi' && run, m = id => id === S.id ? S.m : (S.players.get(id) || {}).m || 0;
   return html`<div class="ppl">${ids.map(id => { const r = run ? M.role(st.g, id) : null, R = r && M.roles[r], on = alive(id, 20000); return html`<div class=${cx('pp', !on && 'off')}><${Face} av=${faceOf(id)} s=${44} ring=${id === st.host ? '#ffb703' : 'transparent'} /><span><b>${nameOf(id)}${id === S.id ? ' (sinä)' : ''}</b><small>${!on ? 'yhteys poikki' : R && !hid ? R.n : id === st.host ? 'pelinjohtaja' : ''}</small></span>${run && (see || id === S.id) ? html`<em class="num-f">${fmtDist(m(id))}</em>` : null}${R && !hid ? html`<${Ic} n=${R.ic} s=${30} />` : null}</div>`; })}</div>`;
 }
 export function Drawer({ close, first = 'who' }){

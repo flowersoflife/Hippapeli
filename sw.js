@@ -1,7 +1,7 @@
 // Keeps one whole version of the game on the phone, so that it opens at once and without a connection, and so that files of two versions
 // never get mixed. tools/release.mjs writes the version and the list of files, with their checksums, between the marks.
 const { v, files } = /*list*/{
- "v": "19f95b4d5255",
+ "v": "82f9e1a32ead",
  "files": {
   "app/bots.js": "fd94b3f2a96a",
   "app/game.js": "c544fc855271",
@@ -32,7 +32,7 @@ const { v, files } = /*list*/{
   "app/stage.js": "6c081138eb41",
   "app/store.js": "f825b94dbeef",
   "app/ui/chat.js": "0dc12012dc92",
-  "app/ui/drawer.js": "eb645f80529a",
+  "app/ui/drawer.js": "ba948c9240dd",
   "app/ui/end.js": "7f57fbcd0715",
   "app/ui/gallery.js": "3070cf10f098",
   "app/ui/hud/avaruus.js": "46fa8f373119",
@@ -49,10 +49,10 @@ const { v, files } = /*list*/{
   "app/ui/hud/zombi.js": "7a7166f858a3",
   "app/ui/kit.js": "c9e5a1b677f0",
   "app/ui/lines.js": "3c2112aee6b5",
-  "app/ui/lobby.js": "e9b902f5c2e1",
+  "app/ui/lobby.js": "b9b1615693e9",
   "app/ui/mini.js": "8b934bcf7ee6",
   "app/ui/motes.js": "1e041781bf14",
-  "app/ui/play.js": "86281a59f008",
+  "app/ui/play.js": "ba8e65fd9268",
   "app/ui/say.js": "654cd833b004",
   "app/ui/scenes.js": "290a4e0c3668",
   "app/ui/settings.js": "19a50a76c2b4",
@@ -256,7 +256,7 @@ const { v, files } = /*list*/{
   "assets/icons/wolf.webp": "1be3cb3d2505",
   "assets/icons/wrench.webp": "6046812d878d",
   "assets/icons/zombie.webp": "0877f6af6931",
-  "css/base.css": "831bbf14162b",
+  "css/base.css": "07857cf6f812",
   "css/end.css": "1e0bfe2a4a7a",
   "css/hud.css": "3e83d2a26885",
   "css/mini.css": "a9c3f1463e0e",
@@ -270,7 +270,7 @@ const { v, files } = /*list*/{
   "lib/preact.js": "72284e8e9079",
   "lib/qrcode.js": "ea91d7118a53",
   "manifest.webmanifest": "9781def2a25d",
-  "index.html": "4f083487696b"
+  "index.html": "7455f92dc710"
  }
 }/*list*/;
 const NAME = 'hippapeli-' + v, base = new URL('./', self.location).href;
