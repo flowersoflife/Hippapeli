@@ -37,6 +37,7 @@ Kaksi pelaajaa riittää aina, paitsi Petturiin tarvitaan kolme. Laava ja Haamut
 python3 -m http.server 8000          # avaa http://localhost:8000
 node --test test/*.test.mjs          # säännöt ja julkaisulista
 node test/sim.mjs laava 20 1,4,8     # 20 peliä boteilla joka asetuksella, tulosteena tilastot
+node test/fingers.mjs http://localhost:8000 # napauttaa joka moden valikot läpi selaimessa (vaatii Playwrightin)
 ```
 
 ## Julkaisu

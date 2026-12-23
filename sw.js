@@ -1,7 +1,7 @@
 // Keeps one whole version of the game on the phone, so that it opens at once and without a connection, and so that files of two versions
 // never get mixed. tools/release.mjs writes the version and the list of files, with their checksums, between the marks.
 const { v, files } = /*list*/{
- "v": "82f9e1a32ead",
+ "v": "98df263da2e7",
  "files": {
   "app/bots.js": "fd94b3f2a96a",
   "app/game.js": "c544fc855271",
@@ -59,7 +59,7 @@ const { v, files } = /*list*/{
   "app/ui/share.js": "c5feb3a564fd",
   "app/ui/start.js": "08cb5e9e5a9d",
   "app/ui/task.js": "d4e50efcdf70",
-  "app/ui/update.js": "a4d0a3ea7e05",
+  "app/ui/update.js": "a4da99a473fb",
   "app/util.js": "883f1813bb45",
   "assets/fonts/audiowide.woff2": "09a47116607b",
   "assets/fonts/bangers.woff2": "ba8252c4fda9",
@@ -270,7 +270,7 @@ const { v, files } = /*list*/{
   "lib/preact.js": "72284e8e9079",
   "lib/qrcode.js": "ea91d7118a53",
   "manifest.webmanifest": "9781def2a25d",
-  "index.html": "7455f92dc710"
+  "index.html": "d5c3bd19a6f8"
  }
 }/*list*/;
 const NAME = 'hippapeli-' + v, base = new URL('./', self.location).href;
