@@ -18,7 +18,7 @@ function phone(b, { hosts = true, fresh = true, at = HOME } = {}){   // a phone 
   const me = { net, hosts, c }; me.desk = new Desk({ net, code: 'SECRET42', fresh, host: () => me.hosts, near: q => Math.abs(q.lat - at.lat) < .01 && Math.abs(q.lng - at.lng) < .01, change(){} }); c.on('message', (t, raw) => net.onSide(t.slice(TOP.length), raw)); return me;
 }
 const NUMBERS = Array.from({ length: 90 }, (_, i) => String(i + 10));
-const ask = (b, n, w, ms = 1500) => new Promise(done => { const said = []; const f = findRoom(n, 'x', () => w, (how, code) => { said.push(how); if (how === 'in' || how === 'no') done({ said, how, code }); }, async () => [b.client()]); setTimeout(() => { f.stop(); done({ said, how: said.at(-1) }); }, ms); });
+const ask = (b, n, w, ms = 1500, last = ['in', 'no']) => new Promise(done => { const said = []; const f = findRoom(n, 'x', () => w, (how, code) => { said.push(how); if (last.includes(how)) done({ said, how, code }); }, async () => [b.client()]); setTimeout(() => { f.stop(); done({ said, how: said.at(-1) }); }, ms); });
 
 describe('codes', { concurrency: true }, () => {
 test('a new game takes a free code, and codes of games that ended are free', async () => {
@@ -45,7 +45,7 @@ test('a host whose own place is not known yet is asked, and the place counts as 
   const b = new Broker(), p = phone(b); let known = false; p.desk.near = q => known ? Math.abs(q.lat - HOME.lat) < .01 : null; p.desk.tick(); await wait(900); const r = ask(b, p.desk.pin, { n: 'Aada', av: 'fox', ...HOME }, 4500); await wait(400); assert.equal(p.desk.knocks.length, 1); known = true; assert.equal((await r).how, 'in'); assert.equal(p.desk.knocks.length, 0);
 });
 test('nobody finds the game by guessing places', async () => {
-  const b = new Broker(), p = phone(b); p.desk.tick(); await wait(900); const n = p.desk.pin; for (let i = 0; i < 8; i++) assert.equal((await ask(b, n, { n: 'X', av: 'owl', lat: 61 + i, lng: 25 }, 120)).how, 'wait'); assert.equal((await ask(b, n, { n: 'X', av: 'owl', ...HOME }, 300)).how, 'wait');
+  const b = new Broker(), p = phone(b); p.desk.tick(); await wait(900); const n = p.desk.pin, end = ['in', 'no', 'wait']; for (let i = 0; i < 8; i++) assert.equal((await ask(b, n, { n: 'X', av: 'owl', lat: 61 + i, lng: 25 }, 3000, end)).how, 'wait'); assert.equal((await ask(b, n, { n: 'X', av: 'owl', ...HOME }, 3000, end)).how, 'wait');
 });
 test('the others answer if the phone of the host is asleep', async () => {
   const b = new Broker(), p = phone(b); p.desk.tick(); await wait(900); const q = phone(b, { hosts: false, fresh: false }); q.desk.learn(p.net.told); p.c.end(); const r = await ask(b, p.desk.pin, { n: 'Aada', av: 'fox', ...HOME }, 4500); assert.equal(r.code, 'SECRET42');

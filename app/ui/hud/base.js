@@ -25,5 +25,5 @@ export function closing(v){ const n = v.z.nxt; if (!n || !v.on) return null; ret
 // --- answers to a tap that led to nothing ---
 export const WHY = {
   gps: ['pin', 'Odota tarkempaa sijaintia'], none: ['eyes', 'Ketään ei ole lähellä'], far: ['hand', 'Ei osunut. Mene ihan viereen'], safe: ['shield', 'Suojassa hetken, yritä myöhemmin'], nobite: ['syringe', 'Kukaan lähellä ei tarvitse rokotetta'], camp: ['donut', 'Olet vahtinut vankilaa liian kauan. Siirry kauemmas'],
-  air: ['bubbles', 'Happi on loppu. Täytä se ensin'], pair: ['shake', 'Reaktori vaatii kaksi. Pyydä kaveri viereen'], wait: ['hourglass', 'Lataa vielä hetken'], nothing: ['shrug', 'Rikottavaa ei vielä ole'], cold: ['ice', 'Olet jäässä. Odota, että sulat'], shield: ['shield', 'Hänellä on kilpi'], bomb: ['bomb', 'Hänellä on jo pommi'], back: ['hand', 'Ei heti takaisin'], glue: ['honey', 'Liima pitää vielä kiinni'],
+  air: ['bubbles', 'Happi on loppu. Täytä se ensin'], pair: ['shake', 'Reaktori vaatii kaksi. Pyydä kaveri viereen'], wait: ['hourglass', 'Lataa vielä hetken'], hot: ['siren', 'Korjatkaa ensin sabotaasi'], nothing: ['shrug', 'Rikottavaa ei vielä ole'], cold: ['ice', 'Olet jäässä. Odota, että sulat'], shield: ['shield', 'Hänellä on kilpi'], bomb: ['bomb', 'Hänellä on jo pommi'], back: ['hand', 'Ei heti takaisin'], glue: ['honey', 'Liima pitää vielä kiinni'],
 };

@@ -1,17 +1,17 @@
-// The mini-games: eight small puzzles that every mode dresses in its own way. `len` (2–9) makes them longer and faster.
+// The mini-games: eight small puzzles that every mode dresses in its own way, and ten machines from mini-base.js. `len` (2–9) makes them longer and faster.
 import { html, useState, useEffect, useRef, Ic, Li, cx, press } from './kit.js';
 import { S, on, mode, running } from '../game.js';
-import { sfx, buzz, tone } from '../sound.js';
+import { sfx, buzz } from '../sound.js';
 import { shuffle, clamp } from '../util.js';
+import { useLater, good, bad, beep, Dots } from './mini-kit.js';
+import { HELP2, GAMES2 } from './mini-base.js';
 
-const HELP = { memory: 'Toista valojen järjestys', order: 'Napauta numerot järjestyksessä', odd: 'Etsi se, joka on erilainen', stop: 'Pysäytä osoitin vihreälle', dial: 'Käännä nuppia, kunnes lukko syttyy, ja pidä paikallaan', wires: 'Yhdistä samat värit vetämällä', mix: 'Pidä pohjassa ja täytä viivaan asti', wrap: 'Vedä nauha pisteiden kautta nostamatta sormea' };
+const HELP = { memory: 'Toista valojen järjestys', order: 'Napauta numerot järjestyksessä', odd: 'Etsi se, joka on erilainen', stop: 'Pysäytä osoitin vihreälle', dial: 'Käännä nuppia, kunnes lukko syttyy, ja pidä paikallaan', wires: 'Yhdistä samat värit vetämällä', mix: 'Pidä pohjassa ja täytä viivaan asti', wrap: 'Vedä nauha pisteiden kautta nostamatta sormea', ...HELP2 };
 const SET = {   // the pictures each mode uses in its puzzles
   zombi: { pads: ['petri', 'microbe', 'tube', 'drop', 'dna', 'syringe'], odd: ['microbe', 'petri'], c: ['#a4e84a', '#ff5a4a', '#4fd8ff', '#ffd23f'] }, ryosto: { pads: ['gem', 'cash', 'coin', 'key', 'bank', 'money'], odd: ['coin', 'gem'], c: ['#ffc531', '#4c93ff', '#ff4d5e', '#5dff9b'] },
   avaruus: { pads: ['planet', 'moon', 'comet', 'star', 'satellite', 'globe'], odd: ['invader', 'alien'], c: ['#a78bff', '#53e0ff', '#ff6ad5', '#ffd23f', '#5dff9b', '#ff7a4a'] }, joulu: { pads: ['gift', 'bell', 'tree', 'snowman', 'cookie', 'candle'], odd: ['gift', 'bow'], c: ['#ff4d5e', '#38c96b', '#3fa7ff', '#ffc531'] },
   petturi: { pads: ['lens', 'key', 'clip', 'camera', 'film', 'radio'], odd: ['spy', 'ninja'], c: ['#a3201a', '#1f5c4a', '#c58a1c', '#2b5fa8', '#7a3d8f', '#4a4030'] },
 };
-const useLater = () => { const t = useRef([]); useEffect(() => () => t.current.forEach(clearTimeout), []); return (f, ms) => { t.current.push(setTimeout(f, ms)); }; };
-const good = () => { sfx('pick'); buzz(15); }, bad = () => { sfx('bad'); buzz([40, 50, 40]); };
 
 function Memory({ len, set, win, slip }){
   const n = len > 5 ? 6 : 4, [seq] = useState(() => { const a = []; for (let i = 0; i < len; i++) { let x; do x = Math.floor(Math.random() * n); while (i > 1 && x === a[i - 1] && x === a[i - 2]); a.push(x); } return a; }), [lit, setLit] = useState(-1), [at, setAt] = useState(-1), later = useLater(), NOTE = [392, 494, 587, 740, 880, 988];
@@ -19,8 +19,6 @@ function Memory({ len, set, win, slip }){
   const tapPad = i => { if (at < 0) return; setLit(i); later(() => setLit(-1), 160); if (seq[at] !== i) { bad(); slip(); return later(show, 500); } beep(NOTE[i]); buzz(10); if (at + 1 === seq.length) { setAt(-1); win(); } else setAt(at + 1); };
   return html`<div class=${'g-mem n' + n}>${Array.from({ length: n }, (_, i) => html`<button type="button" class=${lit === i ? 'lit' : ''} style=${{ '--pc': set.c[i % set.c.length] }} onPointerDown=${() => tapPad(i)} aria-label=${'Ruutu ' + (i + 1)}><${Ic} n=${set.pads[i]} s=${n > 4 ? 44 : 58} /></button>`)}</div><${Dots} n=${Math.max(0, at)} of=${seq.length} />`;
 }
-const beep = f => tone(f, { d: .22, w: 'triangle', v: .3 });
-const Dots = ({ n, of }) => html`<div class="g-dots">${Array.from({ length: of }, (_, i) => html`<i class=${i < n ? 'on' : ''}></i>`)}</div>`;
 
 function Order({ len, win, slip }){
   const N = clamp(len * 2, 5, 16), [cells] = useState(() => shuffle(Array.from({ length: N }, (_, i) => i + 1))), [at, setAt] = useState(1);
@@ -65,13 +63,13 @@ function Wrap({ len, set, win, slip }){
   const down = e => { box.current.setPointerCapture(e.pointerId); n.current = 0; setAt(0); const p = pos(e); setTip(p); touch(p); }, mv = e => { if (!tip || n.current >= pts.length) return; const p = pos(e); setTip(p); touch(p); }, up = () => { if (n.current > 0 && n.current < pts.length) { bad(); slip(); } if (n.current < pts.length) { n.current = 0; setAt(0); } setTip(null); }, done = pts.slice(0, at), line = [...done, ...(tip && at && at < pts.length ? [tip] : [])].map(p => p.join(' ')).join('L');
   return html`<svg class="g-wrap" ref=${box} viewBox="0 0 320 286" onPointerDown=${down} onPointerMove=${mv} onPointerUp=${up} onPointerCancel=${up}><rect x="10" y="10" width="300" height="266" rx="18" fill=${set.c[1]} /><g fill="#fff" opacity=".16">${Array.from({ length: 24 }, (_, i) => html`<circle cx=${30 + (i % 6) * 52} cy=${36 + Math.floor(i / 6) * 70} r="7" />`)}</g><path d=${'M' + pts.map(p => p.join(' ')).join('L')} fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="5" stroke-dasharray="3 11" stroke-linecap="round" />${line ? html`<path d=${'M' + line} fill="none" stroke="#7a0f1c" stroke-opacity=".5" stroke-width="20" stroke-linecap="round" stroke-linejoin="round" /><path d=${'M' + line} fill="none" stroke="#ffd45e" stroke-width="14" stroke-linecap="round" stroke-linejoin="round" />` : null}${pts.map((p, i) => html`<g><circle cx=${p[0]} cy=${p[1]} r="19" fill=${i < at ? '#ffd45e' : '#fff'} stroke="#7a0f1c" stroke-width="3" /><text x=${p[0]} y=${p[1] + 7} text-anchor="middle">${i + 1}</text></g>`)}</svg>`;
 }
-const GAMES = { memory: Memory, order: Order, odd: Odd, stop: Stop, dial: Dial, wires: Wires, mix: Mix, wrap: Wrap };
+const GAMES = { memory: Memory, order: Order, odd: Odd, stop: Stop, dial: Dial, wires: Wires, mix: Mix, wrap: Wrap, ...GAMES2 };
 
 export function Mini(){
   const [q, setQ] = useState(null), [state, setState] = useState(''), box = useRef(null), later = useLater();
   useEffect(() => { const a = on('mini', m => { setState(''); setQ({ ...m, key: Math.random() }); sfx('ok'); }), b = on('lobby', () => setQ(null)), c = on('end', () => setQ(null)), d = on('left', () => setQ(null)); return () => { a(); b(); c(); d(); }; }, []);
-  useEffect(() => { if (q && q.alive && !state && !q.alive()) { setQ(null); sfx('bad'); } });   // someone else was faster, or the player walked away
+  useEffect(() => { if (q && q.alive && !state && !q.alive()) { setQ(null); if (!q.fine || !q.fine()) sfx('bad'); } });   // someone else was faster, or the player walked away
   if (!q || !running()) return null; const G = GAMES[q.kind] || Stop, set = SET[S.st.mode] || SET.petturi;
   const win = () => { if (state) return; setState('won'); sfx('power'); buzz([30, 40, 60]); q.done && q.done(); later(() => setQ(null), 750); }, slip = () => { const e = box.current; if (e) { e.classList.remove('slip'); void e.offsetWidth; e.classList.add('slip'); } };
-  return html`<div class=${cx('minig', state)}><div class="panel mat mini-p" ref=${box}><div class="mini-h"><${Ic} n=${q.ic || 'laptop'} s=${40} /><div><h2 class="fd">${q.t}</h2><p>${q.lock ? 'Pysäytä tiirikka vihreälle' : HELP[q.kind]}</p></div><button type="button" class="x" aria-label="Sulje" onClick=${press(() => setQ(null))}><${Li} n="x" s=${22} w=${2.6} /></button></div><div class="mini-g" key=${q.key}><${G} len=${clamp(q.len || 4, 2, 9)} set=${set} win=${win} slip=${slip} lock=${q.lock} /></div>${state ? html`<div class="mini-ok"><${Ic} n="check" s=${110} /></div>` : null}</div></div>`;
+  return html`<div class=${cx('minig', state)}><div class="panel mat mini-p" ref=${box}><div class="mini-h"><${Ic} n=${q.ic || 'laptop'} s=${40} /><div><h2 class="fd">${q.t}</h2><p>${q.lock ? 'Pysäytä tiirikka vihreälle' : HELP[q.kind]}</p></div><button type="button" class="x" aria-label="Sulje" onClick=${press(() => setQ(null))}><${Li} n="x" s=${22} w=${2.6} /></button></div><div class="mini-g" key=${q.key}><${G} len=${clamp(q.len || 4, 2, 9)} set=${set} win=${win} slip=${slip} lock=${q.lock} q=${q} /></div>${state ? html`<div class="mini-ok"><${Ic} n="check" s=${110} /></div>` : null}</div></div>`;
 }
