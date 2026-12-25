@@ -1,6 +1,7 @@
 // What stands behind every "?": the idea of the mode, who wins and when, and each thing on the map and in the bag.
 import { LEVELS, PERKS } from './modes/laava.js';
 import { GHOSTS } from './modes/haamut.js';
+import { SABS } from './modes/petturi.js';
 
 // idea = what the game is about, win = [picture, who, when], kit = [heading, …[picture, name, what it does]], tips = good to know
 export const GUIDE = {
@@ -60,11 +61,13 @@ export const GUIDE = {
     tips: ['Viimeiset 2 minuuttia ovat loppukiri: sivellin on leveämpi.', 'Pienempi joukkue maalaa leveämmin.'],
   },
   petturi: {
-    idea: 'Agentit tekevät tehtäviä, mutta joukossa on petturi. Hän tainnuttaa muita salaa.',
-    win: [['spy', 'Agentit', 'Kaikki tehtävät on tehty tai petturi on äänestetty ulos.'], ['ninja', 'Petturi', 'Kaikki agentit on tainnutettu tai aika loppuu.']],
-    kit: [['Kaikille', ['shush', 'Rooli-kortti', 'Pidä pohjassa, niin näet roolisi. Lyhyt napautus näyttää salaiset napit.'], ['laptop', 'Tehtävä', 'Mene merkin luo ja ratkaise minipeli.'], ['speaker', 'Ilmoitus', 'Jos löydät tainnutetun, kutsu kaikki koolle.'], ['ballot', 'Kokous', 'Jutelkaa ja äänestäkää, kuka on petturi.'], ['lens', 'Vihje', 'Kertoo sinulle yhden syyttömän.']],
-      ['Petturille', ['ninja', 'Tainnutus', 'Mene yksinäisen agentin viereen ja paina Tainnuta.'], ['moon', 'Pimeys', 'Muut näkevät vain aivan lähelle.'], ['siren', 'Hälytys', 'Jos kukaan ei ehdi sammuttamaan, agentit menettävät tehtäviä.']]],
-    tips: ['Kartalla näkyvät vain lähellä olevat. Petturi näkee kaikki.', 'Tainnutettu ei saa kertoa mitään.'],
+    idea: 'Kartalla on tukikohta, jossa jokaisella on oma tehtävälista. Joukossa on petturi, joka tainnuttaa muut yksi kerrallaan ja sabotoi paikkoja.',
+    win: [['spy', 'Agentit', 'Kaikki tehtävät on tehty tai petturi on äänestetty ulos.'], ['ninja', 'Petturi', 'Pettureita on yhtä monta kuin muita, aika loppuu tai hätätilaa ei korjata ajoissa. Alle viiden pelissä kaikki pitää tainnuttaa.']],
+    kit: [['Kaikille', ['shush', 'Rooli-kortti', 'Pidä pohjassa, niin näet roolisi. Lyhyt napautus näyttää salaiset napit.'], ['clip', 'Tehtävät', 'Listasi on ylhäällä. Kävele samanväriseen huoneeseen ja paina Tehtävä. Moni jatkuu toisessa huoneessa.'], ['speaker', 'Ilmoitus', 'Löysitkö tainnutetun? Paina Ilmoita, niin kaikki kutsutaan koolle.'], ['sos', 'Hätänappi', 'Alueen keskellä. Sen luona voit kutsua kokouksen, yleensä kerran pelissä.'], ['ballot', 'Kokous', 'Kaikki kävelevät hätänapille, juttelevat ja äänestävät. Eniten ääniä saanut lähtee.'], ['ghost', 'Haamu', 'Ulos pudonnut tekee tehtävänsä loppuun, mutta ei kerro mitään.']],
+      ['Huoneet', ['video', 'Valvomo', 'Kamerat näyttävät, kuka on missäkin huoneessa.'], ['hospital', 'Lääkintä', 'Elonmerkeistä näet, onko joku tainnutettu. Kehoskannauksen näkevät myös lähellä olevat, joten se todistaa sinut agentiksi.']],
+      ['Sabotaasit', ...Object.values(SABS).map(a => [a.ic, a.n, a.t + '.'])],
+      ['Petturille', ['ninja', 'Tainnutus', 'Mene yksinäisen agentin viereen ja paina Tainnuta.'], ['siren', 'Sabotointi', 'Toimii mistä tahansa ja houkuttelee muut korjaamaan.'], ['hole', 'Luukku', 'Osassa huoneista on luukku. Kun käytät sitä, et näy hetkeen kenenkään kartalla.']]],
+    tips: ['Kartalla näkyvät vain lähellä olevat. Petturi näkee kaikki.', 'Petturillakin on tehtävälista, mutta se on pelkkää esitystä.', 'Paina mieleen, kenet näit ja missä. Kokouksessa sitä kysytään.'],
   },
   pommi: {
     idea: 'Yhdellä on pommi, joka räjähtää pian. Siitä pääsee eroon heittämällä sen lähellä olevalle.',

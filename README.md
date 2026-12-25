@@ -16,7 +16,7 @@ Kymmenen GPS-ulkopeliä puhelimen selaimessa. Yksi luo pelin, muut liittyvät li
 | 💰 Ryöstö | 4–12 | Vie saalis pakoautoon | Raskas reppu, etsintätähdet ja vankila |
 | 👻 Haamut | 1–8 | Napatkaa haamut kolmena yönä | Neljä erilaista haamua ja Haamukuningas |
 | 👽 Avaruus | 4–12 | Korjatkaa aluksen kuusi osaa | Happi loppuu, alieneilla on omat kykynsä |
-| 🕵️ Petturi | 5–12 | Löytäkää petturi tai tehkää tehtävät | Salaiset roolit, sabotaasit, kokoukset |
+| 🕵️ Petturi | 5–12 | Tehkää tehtävälistat tai löytäkää petturi | Kymmenen huonetta, 19 tehtävää, neljä sabotaasia, luukut ja kokoukset |
 | 🎨 Värisota | 4–16 | Maalatkaa kartta juoksemalla | Kierretty alue täyttyy, suihkulähteet maalaavat |
 | 💣 Pommi | 4–16 | Älä jää pommin kanssa | Neljä pommia, rohkeus palkitaan |
 | 🎅 Joulu | 3–12 | Kerää eniten lahjoja | Värisarjat, Nuuttipukki, loppukiri tuplapistein |

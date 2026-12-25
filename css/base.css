@@ -57,7 +57,7 @@ h1,h2,h3,p,ul,ol{margin:0;padding:0;list-style:none;font-weight:inherit}
 .num input{width:100%;min-width:0;border:0;background:none;padding:0;text-align:center;font:800 22px/40px Cond;outline-offset:-2px;border-radius:6px}
 .num small{font-size:12px;font-weight:600;color:var(--dim);white-space:nowrap;padding-right:3px}
 .num:has(small) input{text-align:right;width:52%;flex:1 1 52%}.num small{flex:1 1 40%}
-.num.auto input{color:var(--c1);font-style:italic}
+.num.auto input{color:var(--c1)}
 .bar{height:12px;border-radius:7px;background:var(--inset);overflow:hidden;--bar:var(--c1)}
 .bar i{display:block;height:100%;border-radius:7px;background:var(--bar);transition:width .5s}
 .hearts{display:inline-flex;align-items:center;gap:2px}.hearts .gone{filter:grayscale(1) brightness(.45);opacity:.6}.hearts b{font:800 18px/1 Cond}

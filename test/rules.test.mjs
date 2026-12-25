@@ -75,11 +75,35 @@ test('heist: loot counts only in the van, an arrest loses it, a friend opens the
   g.st.g.bag.p1 = 2; put(g, 'p0', g.st.g.van); step(g); act(g, { k: 'tag', by: 'p0', target: 'p1' }); act(g, { k: 'yes', by: 'p1' }); assert.equal(g.st.g.r.p1, 'jail'); assert.equal(g.st.g.bag.p1, 0);
   put(g, 'p0', offset(g.st.g.prison, 150, 1)); put(g, 'p1', g.st.g.prison); put(g, 'p2', g.st.g.prison); step(g); assert.equal(g.st.g.jail.p1.in, 1); act(g, { k: 'pick', item: 'jail', by: 'p2' }); assert.equal(g.st.g.r.p1, 'rob');
 });
-test('traitor: roles stay hidden, a tie sends nobody out, the right vote ends the game', () => {
-  const g = game('petturi', 5, { tN: 1, tM: 60 }); step(g); const tr = g.st.g.tr[0], ag = [...g.w.players.keys()].filter(x => x !== tr); assert.equal(g.M.role(g.st.g, tr), 'agent'); assert.equal(g.M.mine(g.st.g, tr), 'traitor');
-  act(g, { k: 'meet', by: ag[0] }); assert.ok(g.st.g.meet); act(g, { k: 'vote', m: 1, by: ag[0], target: tr }); act(g, { k: 'vote', m: 1, by: tr, target: ag[0] }); for (const x of ag.slice(1)) act(g, { k: 'vote', m: 1, by: x, target: '' }); step(g, 10); assert.equal(g.st.g.meet, null); assert.equal(g.st.g.last.id, null);
-  act(g, { k: 'meet', by: ag[1] }); for (const x of ag) act(g, { k: 'vote', m: 2, by: x, target: tr }); act(g, { k: 'vote', m: 2, by: tr, target: '' }); step(g, 9); assert.equal(g.st.g.last.bad, true); assert.equal(g.st.phase, 'run');   // everybody sees the stamp first
+const base = (n, o) => { const g = game('petturi', n, { tN: 1, ...o }); step(g); const tr = g.st.g.tr[0]; return { g, tr, ag: [...g.w.players.keys()].filter(x => x !== tr), s: () => g.st.g, at: r => g.st.items.find(i => i.r === r || i.id === r), why: () => g.st.fx.at(-1).why }; };
+test('traitor: the role stays hidden, and a meeting is a walk, a talk and a vote', () => {
+  const { g, tr, ag, s, at, why } = base(5, { tW: 60, tD: 20, tM: 60, tE: 1 }), all = [tr, ...ag], vote = (n, f) => all.forEach(x => act(g, { k: 'vote', m: n, by: x, target: f(x) })); assert.equal(g.M.role(s(), tr), 'agent'); assert.equal(g.M.mine(s(), tr), 'traitor');
+  for (const x of all) put(g, x, offset(HOME, 140, 0)); put(g, ag[0], at('btn')); act(g, { k: 'meet', by: ag[0] }); assert.equal(why(), 'wait'); step(g, 20); act(g, { k: 'meet', by: ag[1] }); assert.equal(s().meet, null);   // the button rests at first, and works only for those who stand next to it
+  act(g, { k: 'meet', by: ag[0] }); const dur = g.st.o.dur; step(g, 5); assert.equal(s().meet.on, 0); vote(1, () => tr); assert.deepEqual(s().meet.v, {}); for (const x of all) put(g, x, at('btn')); step(g); assert.equal(s().meet.on, 1);   // it begins when everybody has come
+  vote(1, () => tr); assert.deepEqual(s().meet.v, {}); act(g, { k: 'say', m: 1, by: ag[0], r: 'core', target: tr }); assert.deepEqual(s().meet.say[ag[0]], { r: 'core', id: tr }); step(g, 20);
+  vote(1, x => x === ag[0] ? tr : x === tr ? ag[0] : ''); step(g, 7); assert.equal(s().meet, null); assert.equal(s().last.id, null); assert.equal(s().last.left, 1); assert.ok(g.st.o.dur > dur);   // a tie sends nobody out, and the clock stood still
+  step(g, 20); act(g, { k: 'meet', by: ag[0] }); assert.equal(s().meet, null); act(g, { k: 'meet', by: ag[1] }); step(g, 21); vote(2, x => x === tr ? '' : tr); step(g, 7); assert.equal(s().last.bad, true); assert.equal(g.st.phase, 'run');   // everybody sees the stamp first
   step(g, 6); assert.equal(g.st.phase, 'end'); assert.equal(g.st.res.side, 'agent');
+});
+test('traitor: a task goes on from room to room, only real ones count, and ghosts finish theirs', () => {
+  const { g, tr, ag, s, at } = base(5, { tK: 4 }), me = ag[0], i = s().tl[me].findIndex(t => t.t === 'wires'), t = () => s().tl[me][i], go = (by, i, n) => { put(g, by, at(s().tl[by][i].r[n])); act(g, { k: 'do', by, j: i, s: n }); };
+  put(g, me, offset(HOME, 600, 1)); act(g, { k: 'do', by: me, j: i, s: 0 }); assert.equal(t().s, 0); go(me, i, 0); go(me, i, 0); assert.equal(t().s, 1); step(g); assert.equal(s().done, 1);
+  go(tr, 0, 0); assert.equal(s().tl[tr][0].s, 1); assert.equal(g.st.fx.at(-1).k, 'fake'); s().cd[tr] = 1; put(g, tr, g.w.players.get(me)); act(g, { k: 'stun', by: tr, target: me }); assert.equal(g.M.role(s(), me), 'out'); go(me, i, 1); step(g); assert.equal(s().done, 2);
+  const tot = s().tot, left = s().tl[ag[1]].reduce((n, t) => n + t.r.length, 0); g.w.players.delete(ag[1]); step(g); assert.equal(s().tot, tot - left);   // nobody waits for the tasks of someone who left
+});
+test('traitor: two hands stop the meltdown, two codes the leak, and being late ends the game', () => {
+  const { g, tr, ag, s, at, why } = base(5, { tS: 30, tX: 60, tK: 6 }), sab = (by, w) => act(g, { k: 'use', w, by }), fix = (by, r) => { put(g, by, at(r)); act(g, { k: 'fix', by, r }); }; sab(tr, 'core'); assert.equal(why(), 'wait'); step(g, 30); sab(ag[0], 'core'); assert.equal(s().sab, null);
+  sab(tr, 'core'); fix(ag[0], 'core'); fix(ag[0], 'core'); assert.ok(s().sab); put(g, ag[2], at('btn')); act(g, { k: 'meet', by: ag[2] }); assert.equal(why(), 'hot'); step(g, 13); fix(ag[1], 'core'); assert.ok(s().sab); fix(ag[0], 'core'); assert.equal(s().sab, null);   // the first hand had been gone too long
+  step(g, 30); sab(tr, 'gas'); const [a, b] = s().sab.rs; assert.notEqual(a, b); fix(ag[0], a); assert.ok(s().sab); fix(ag[0], b); assert.equal(s().sab, null); step(g, 30); sab(tr, 'dark'); step(g, 90); assert.equal(s().sab.k, 'dark'); assert.equal(g.M.view(s(), g.st.o), 15); fix(ag[1], 'power');
+  step(g, 30); sab(tr, 'core'); step(g, 61); assert.equal(g.st.phase, 'end'); assert.equal(g.st.res.side, 'traitor');
+});
+test('traitor: wins when they are as many as the others, but in a small game everybody has to be found', () => {
+  for (const [n, need] of [[5, 3], [3, 2]]) { const { g, tr, ag, s } = base(n, { tK: 6 }); for (let i = 0; i < need; i++) { assert.equal(g.st.phase, 'run'); s().cd[tr] = 1; put(g, tr, g.w.players.get(ag[i])); act(g, { k: 'stun', by: tr, target: ag[i] }); step(g); } assert.equal(g.st.phase, 'end'); assert.equal(g.st.res.side, 'traitor'); }
+});
+test('traitor: a hatch hides the traitor, and only the scan of a real agent can be seen', () => {
+  const { g, tr, ag, s, at } = base(5, { vent: 25 }), sees = () => g.M.sees({ g: s(), me: ag[0], st: g.st, now: g.w.now, pos: id => g.w.players.get(id) }, tr); put(g, tr, at('power')); put(g, ag[0], at('power')); assert.ok(sees());
+  act(g, { k: 'use', w: 'hatch', by: ag[1] }); act(g, { k: 'use', w: 'hatch', by: tr }); assert.deepEqual(Object.keys(s().hid), [tr]); assert.ok(!sees()); step(g, 26); assert.ok(sees()); s().tl[tr] = [{ t: 'scan', r: ['med'], s: 0 }]; s().tl[ag[0]] = [{ t: 'scan', r: ['med'], s: 0 }];
+  for (const x of [tr, ag[0]]) { put(g, x, at('med')); act(g, { k: 'show', by: x }); } assert.deepEqual(Object.keys(s().vis), [ag[0]]);
 });
 test('ghosts can be beaten alone, and the lava levels get faster', async () => {
   const { speedOf, levelOf, LEVELS } = await import('../app/modes/laava.js'); let last = 0; for (let lv = 1; lv <= 14; lv++) { const v = speedOf(lv, { spd: 100 }); assert.ok(v > last); last = v; assert.ok(levelOf(lv).n && levelOf(lv).t); } assert.equal(LEVELS.length, 10);

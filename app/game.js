@@ -85,7 +85,7 @@ export async function joinRoom(code, typed = ''){
 }
 export function practice(modeId, diff, at, bots, extra = {}){   // a game against computer players: no network, no permission, a joystick instead of GPS
   reset(); S.trial = { modeId, diff, at, bots, extra }; const M = MODES[modeId]; Object.assign(S, { code: 'KOKEILU', hosting: true, practice: true, screen: 'room', net: new Loop(), online: true });
-  S.st = { ...lobbyOf(modeId, diff), zone: { type: 'circle', lat: at.lat, lng: at.lng, r: M.rec(bots + 1) } }; Object.assign(S.st.o, { chat: 'off', head: Math.min(S.st.o.head, 8) }, extra);
+  S.st = { ...lobbyOf(modeId, diff), zone: { type: 'circle', lat: at.lat, lng: at.lng, r: M.rec(bots + 1) } }; Object.assign(S.st.o, { chat: 'off', head: Math.min(S.st.o.head, 8) }, M.trial, extra);
   startSim(offset(at, 12, Math.random() * 6), onFix); sendMe(); for (let i = 0; i < bots; i++) addBots(1); clearInterval(beat); beat = setInterval(tick, 1000); wake(true); Promise.race([ground(), new Promise(r => setTimeout(r, 2500))]).then(() => { if (S.practice && S.st && S.st.phase === 'lobby') { scatter(false); start(); scatter(true); } }); changed();
 }
 function scatter(roles){   // the practice game begins with everybody in a street or a yard, and with the hunters on the other side of the area
@@ -135,7 +135,7 @@ const world = dt => ({ now: clock(), dt, players: S.players, rnd: Math.random, s
 function begun(){   // a new game on this phone: forget the last one
   const old = store.get('m'); S.m = old && old.at === S.st.startAt ? old.m : 0; anchor = null; S.seen.clear(); S.news = []; filmStart(S.st); emit('start'); }
 export function act(k, d = {}){
-  if (!running()) return; const e = { k, by: S.id, ...d, i: newId('a') };
+  if (!running()) return; const e = { k, by: S.id, ...d, i: newId('a') };   // i is the message's own number, so d can't use that name
   if (S.hosting) { doAct(e); return; } if (!S.online) return emit('toast', { ic: 'warn', t: 'Ei yhteyttä. Yritä hetken päästä uudelleen.' }); S.net.pub('act', e, { qos: 1 });
 }
 const acted = [];

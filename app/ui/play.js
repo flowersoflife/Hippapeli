@@ -1,6 +1,6 @@
 // The frame of the play screen. The mode's own module (ui/hud/…) fills it in: the top panel, the goal, the buttons and the bag.
 import { html, useState, useEffect, useRef, useS, Ic, Li, Btn, Round, Face, Ring, press, cx } from './kit.js';
-import { S, act, nameOf, faceOf, emit, pause } from '../game.js';
+import { S, on, act, nameOf, faceOf, emit, pause } from '../game.js';
 import { CONFIRM_MS } from '../host.js';
 import { gps } from '../gps.js';
 import { prefs } from '../store.js';
@@ -51,7 +51,8 @@ export function Play(){
   const st = S.st, H = HUDS[st.mode], v = look(), [sheet, setSheet] = useState(''), [seen, setSeen] = useState(0), top = useRef(null), low = useRef(null), quick = v.now > st.startAt + 20000;
   useEffect(() => { const f = () => { if (top.current && low.current) { const h = top.current.firstChild.offsetHeight + top.current.firstChild.offsetTop, a = document.getElementById('app').style; setPad({ top: h + 10, bottom: low.current.offsetHeight + 26 }); a.setProperty('--hud', h + 6 + 'px'); a.setProperty('--low', low.current.offsetHeight + 8 + 'px'); } }; f(); const r = new ResizeObserver(f); r.observe(top.current); r.observe(low.current); return () => { r.disconnect(); document.getElementById('app').style.removeProperty('--hud'); }; }, []);
   const intro = seen !== st.startAt && !quick && v.now < st.startAt + 9000, pre = Math.ceil((st.startAt - v.now) / 1000), halt = S.practice && (intro || sheet === 'menu' || sheet === 'help'); useEffect(() => { pause(!!halt); }, [halt]);
-  const out = v.out && v.o.outLimit ? Math.max(0, v.o.outLimit - v.out / 1000) : 0, warn = v.out && v.on ? { ic: 'warn', t: v.o.outLimit ? 'Takaisin rajan sisään! ' + Math.ceil(out) + ' s' : 'Olet rajan ulkopuolella', c: 'bad' } : null, goal = warn || (H.goal && H.goal(v)) || null, acts = (H.acts && v.role !== 'out' && H.acts(v)) || [], bag = (H.bag && H.bag(v)) || [], main = acts.filter(a => a.main).slice(0, 1), side = acts.filter(a => !main.includes(a));
+  useEffect(() => on('sheet', setSheet), []);   // a board over the map can open the conversation
+  const out = v.out && v.o.outLimit ? Math.max(0, v.o.outLimit - v.out / 1000) : 0, warn = v.out && v.on ? { ic: 'warn', t: v.o.outLimit ? 'Takaisin rajan sisään! ' + Math.ceil(out) + ' s' : 'Olet rajan ulkopuolella', c: 'bad' } : null, goal = warn || (H.goal && H.goal(v)) || null, acts = (H.acts && (v.role !== 'out' || H.ghosts) && H.acts(v)) || [], bag = (H.bag && H.bag(v)) || [], main = acts.filter(a => a.main).slice(0, 1), side = acts.filter(a => !main.includes(a));
   const tint = warn ? 'out' : (H.tint && H.tint(v)) || '';
   return html`<div class=${cx('play', 'r-' + v.role)}><${Motes} kind=${prefs.fx && !stage.slow ? H.motes : ''} /><div class=${cx('tint', tint)}></div>${H.Under ? html`<${H.Under} v=${v} />` : null}<div id="edge"></div>
     <div class="hud-top" ref=${top}><div class="hud-m"><${H.Top} v=${v} />${goal ? html`<div class=${cx('goal', goal.c)} key=${goal.k || goal.t.replace(/[\d:,.]+/g, '')}><${Ic} n=${goal.ic} s=${28} /><span>${goal.t}</span>${goal.b !== undefined ? html`<b class="num-f">${goal.b}</b>` : null}</div>` : null}</div>

@@ -4,7 +4,7 @@ import { times, zoneAt, curPts, inPoly, dist, offset, plain, nearest, pickEnd, w
 import { MODES } from './modes/index.js';
 import { clamp, isBot, newId, shuffle, tagRange } from './util.js';
 
-export const PROTO = 5;
+export const PROTO = 6;
 const GONE_MS = 60000, FRESH_MS = 20000;
 export const CONFIRM_MS = 10000;
 
