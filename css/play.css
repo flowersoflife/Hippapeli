@@ -32,6 +32,7 @@
 .tint{transition:background .4s,box-shadow .4s}
 .hud-top{position:absolute;left:0;right:0;top:0;padding:calc(8px + var(--sat)) 9px 0;display:flex;align-items:flex-start;gap:8px;pointer-events:none!important}
 .hud-m{flex:1;min-width:0;max-width:520px;margin-right:auto}.hud-r{display:flex;flex-direction:column;gap:8px}
+.went{width:48px;display:flex;flex-direction:column;align-items:center;gap:1px;padding:5px 0 6px;border-radius:calc(var(--rad)*.8);background:var(--panel);border:var(--bd);box-shadow:var(--sh);color:var(--ink)}.went b{font-size:14.5px;line-height:1;white-space:nowrap}
 .hud-p{position:relative;display:flex;flex-direction:column;gap:7px;padding:8px 10px;background:var(--panel);border:var(--bd);border-radius:var(--rad);box-shadow:var(--sh)}
 .hud-row{display:flex;align-items:center;gap:10px}
 .chips{display:flex;flex-wrap:wrap;align-items:center;gap:5px}

@@ -154,18 +154,20 @@ export function newGame(lobby, ids, w){
 function finish(st, w){
   const M = MODES[st.mode], c = new Ctx(st, w), r = M.result(c);
   st.phase = 'end'; st.endAt = w.now;
-  st.res = { ...r, ...(st.stop && (!M.tally || M.coop) ? { win: [], side: 'none', title: 'Peli päättyi kesken', sub: 'Pelinjohtaja lopetti pelin.' } : {}), rows: r.rows || [], aw: awards(st, w, M) }; delete st.stop;
+  const far = c.mem.far || {}; for (const id of c.ids()) far[id] = c.w.players.get(id).m || 0;
+  st.res = { ...r, ...(st.stop && (!M.tally || M.coop) ? { win: [], side: 'none', title: 'Peli päättyi kesken', sub: 'Pelinjohtaja lopetti pelin.' } : {}), rows: (r.rows || []).map(x => x.id in far ? { ...x, m: Math.round(far[x.id]) } : x), aw: awards(st, w, M, far) }; delete st.stop;
 }
 // Who did what best. Each mode lists its own titles; the longest run is always among them.
-function awards(st, w, M){
+function awards(st, w, M, m){
   const s = st.g.st || {}, ids = Object.keys(st.names || {}), out = [], used = {};
   const best = (f, min = 1) => { let b = null; for (const id of ids) { const v = f(id); if (v >= min && (!b || v > b.v)) b = { id, v }; } return b; };
   for (const a of M.awards || []) { const b = best(id => (s[id] || {})[a.k] || 0, a.min); if (b) { out.push({ ic: a.ic, t: a.t, id: b.id, v: a.v(b.v) }); used[b.id] = 1; } }
-  const far = best(id => (w.players.get(id) || {}).m || 0, 100); if (far) out.push({ ic: 'shoe', t: 'Maratoonari', id: far.id, v: far.v >= 1000 ? (far.v / 1000).toFixed(1).replace('.', ',') + ' km' : Math.round(far.v) + ' m' });
+  const far = best(id => m[id] || 0, 100); if (far) out.push({ ic: 'shoe', t: 'Maratoonari', id: far.id, v: far.v >= 1000 ? (far.v / 1000).toFixed(1).replace('.', ',') + ' km' : Math.round(far.v) + ' m' });
   return out;
 }
 export function hostStep(st0, w){   // one second of the game; returns the new state
   const st = { ...st0, g: clone(st0.g), items: clone(st0.items) }, M = MODES[st.mode], c = new Ctx(st, w);
+  const far = c.mem.far ??= {}; for (const id of c.ids()) far[id] = w.players.get(id).m || 0;   // metres moved, also of those who leave before the end
   for (const id of c.ids()) if (!st.ids.includes(id)) { st.ids = [...st.ids, id]; st.names = { ...st.names, [id]: c.name(id) }; if (M.join) M.join(c, id); }
   M.tick(c);
   if (st.stop || M.over(c)) finish(st, w);

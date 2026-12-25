@@ -27,7 +27,7 @@ Kaksi pelaajaa riittää aina, paitsi Petturiin tarvitaan kolme. Laava ja Haamut
 
 - Sivu on tavallisia ES-moduuleja ilman käännösvaihetta. `app/main.js` valitsee näkymän, `app/game.js` pitää huolen huoneesta ja `app/host.js` ajaa säännöt.
 - Säännöt laskee pelinjohtajan puhelin sekunnin välein. Jos se katoaa, seuraava puhelin jatkaa samasta kohdasta.
-- `app/modes/<mode>.js` on moden säännöt ja `app/ui/hud/<mode>.js` sen pelinäkymä. Värit ja kirjasimet ovat tiedostossa `css/modes.css` ja kartan ulkoasu tiedostossa `app/map/style.js`.
+- `app/modes/<mode>.js` on moden säännöt ja `app/ui/hud/<mode>.js` sen pelinäkymä. Värit ja kirjasimet ovat tiedostossa `css/modes.css` ja kartan ulkoasu tiedostossa `app/map/style.js`. Jokaisen moden ?-merkin takana oleva seloste on tiedostossa `app/guide.js`.
 - Viestit kulkevat kahden julkisen MQTT-palvelimen kautta salattuina. Avain lasketaan huoneen pitkästä koodista, joka on linkissä ja QR-koodissa, joten palvelin ei näe nimiä eikä sijainteja. Kuka tahansa, jolla on linkki, pääsee mukaan.
 - Kaverille sanottava koodi on kaksi numeroa (10–99, `app/pin.js`). Se ei avaa peliä itse, vaan vie pelinjohtajan puhelimen luo: noin kilometrin sisällä oleva pääsee heti mukaan, muista kysytään pelinjohtajalta. Peli varaa itselleen vapaan numeron, ja numero vapautuu, kun pelistä ei ole kuulunut 10 minuuttiin.
 - Kartta tulee OpenFreeMapista (OpenStreetMap). Ikonit, kirjasimet ja kirjastot ovat mukana tässä repossa, lisenssit ovat tiedostossa `lib/LICENSES.txt`.

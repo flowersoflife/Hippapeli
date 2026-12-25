@@ -1,12 +1,14 @@
 // node --test test/     The referee's rules: whole games with computer players, and the corners that whole games rarely reach.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { MODES, MODE_IDS } from '../app/modes/index.js';
 import { newGame, hostStep, hostAct, Ctx, settle } from '../app/host.js';
 import { preset } from '../app/settings.js';
 import { zoneAt, times, areaOf, zonePts, makeShape, dist, offset, inside } from '../app/geo.js';
 import { play } from './sim.mjs';
 import { seeded } from '../app/util.js';
+import { GUIDE } from '../app/guide.js';
 
 const HOME = { lat: 60.17, lng: 24.94 };
 const world = (n, now = 1.8e12) => ({ now, dt: 1, rnd: seeded(3), live: {}, mem: {}, players: new Map(Array.from({ length: n }, (_, i) => ['p' + i, { n: 'P' + i, av: 'fox', ...offset(HOME, i * 3, i), acc: 5, sp: 0, m: 0, rx: now, t: now }])) });
@@ -23,7 +25,7 @@ for (const mode of MODE_IDS) test('whole games: ' + mode, () => {
       for (const id of w.players.keys()) assert.ok(M.roles[M.role(st.g, id)], 'a role with a name: ' + M.role(st.g, id));
       for (const i of st.items) assert.ok(typeof i.lat === 'number' && typeof i.lng === 'number' && i.id, 'an item with a place');
     } });
-    assert.equal(g.st.phase, 'end', 'the game ends'); assert.ok(g.res.title && g.res.sub && Array.isArray(g.res.win)); assert.equal(g.res.rows.length, n); assert.ok(g.res.rows.every(r => Number.isFinite(r.s) && r.u));
+    assert.equal(g.st.phase, 'end', 'the game ends'); assert.ok(g.res.title && g.res.sub && Array.isArray(g.res.win)); assert.equal(g.res.rows.length, n); assert.ok(g.res.rows.every(r => Number.isFinite(r.s) && r.u && r.m >= 0), 'every row has its own number and the distance moved');
   }
 });
 test('every mode explains itself', () => {
@@ -32,6 +34,17 @@ test('every mode explains itself', () => {
     for (const f of M.opts) { assert.ok(f.n && f.ic, M.id + ' ' + f.k); if (!f.b) assert.ok(f.lo < f.hi && f.st > 0, M.id + ' ' + f.k); }
     for (let d = 0; d < 4; d++) { const o = settle(M.id, preset(M.id, d), 6); for (const f of M.opts) assert.ok(Number.isFinite(+o[f.k]) && (f.b || (o[f.k] >= f.lo && o[f.k] <= f.hi)), M.id + ' ' + f.k + ' = ' + o[f.k]); }
   }
+});
+test('the description behind the ? covers every mode, and its pictures exist', () => {
+  const words = t => typeof t === 'string' && t.length > 2;
+  for (const id of MODE_IDS) {
+    const G = GUIDE[id]; assert.ok(G && words(G.idea) && G.win.length && G.kit.length && G.tips.every(words), id);
+    for (const [ic, n, t] of [...G.win, ...G.kit.flatMap(([h, ...list]) => (assert.ok(words(h) && list.length, id), list))]) { assert.ok(words(n) && words(t), id + ' ' + n); assert.ok(ic[0] === '#' || fs.existsSync(new URL('../assets/icons/' + ic + '.webp', import.meta.url)), id + ' ' + ic); }
+  }
+});
+test('the results tell how far everybody moved, also those who left before the end', () => {
+  const g = game('petturi', 5), p = g.w.players; p.get('p1').m = 321.6; p.get('p2').m = 1500; step(g, 2); p.delete('p1'); p.get('p2').m = 1600; step(g); g.st.stop = 1; step(g);
+  const m = Object.fromEntries(g.st.res.rows.map(r => [r.id, r.m])); assert.equal(g.st.phase, 'end'); assert.equal(m.p1, 322); assert.equal(m.p2, 1600); assert.equal(m.p3, 0); assert.ok(g.st.res.aw.some(a => a.id === 'p2' && a.ic === 'shoe'));
 });
 test('the border closes in steps and ends at the final size', () => {
   const st = { zone: { type: 'circle', ...HOME, r: 200 }, startAt: 1e12, endC: offset(HOME, 60, 1), o: { dur: 30, head: 60, shrink: 'steps', steps: 5, endPct: 10 } }, { t0, play: len } = times(st);

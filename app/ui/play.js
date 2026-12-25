@@ -14,6 +14,8 @@ import { Chat } from './chat.js';
 import { Mini } from './mini.js';
 import { Motes } from './motes.js';
 import { Tasks } from './task.js';
+import { Help } from './help.js';
+import { fmtDist } from '../util.js';
 
 // A round button: big for what matters most right now. cd = {left, of} draws a loading ring.
 export function Act({ a, s = a.main ? 98 : 66 }){
@@ -48,15 +50,15 @@ export function Play(){
   useS(); if (!S.st) return null;   // just left the room
   const st = S.st, H = HUDS[st.mode], v = look(), [sheet, setSheet] = useState(''), [seen, setSeen] = useState(0), top = useRef(null), low = useRef(null), quick = v.now > st.startAt + 20000;
   useEffect(() => { const f = () => { if (top.current && low.current) { const h = top.current.firstChild.offsetHeight + top.current.firstChild.offsetTop, a = document.getElementById('app').style; setPad({ top: h + 10, bottom: low.current.offsetHeight + 26 }); a.setProperty('--hud', h + 6 + 'px'); a.setProperty('--low', low.current.offsetHeight + 8 + 'px'); } }; f(); const r = new ResizeObserver(f); r.observe(top.current); r.observe(low.current); return () => { r.disconnect(); document.getElementById('app').style.removeProperty('--hud'); }; }, []);
-  const intro = seen !== st.startAt && !quick && v.now < st.startAt + 9000, pre = Math.ceil((st.startAt - v.now) / 1000), halt = S.practice && (intro || sheet === 'menu'); useEffect(() => { pause(!!halt); }, [halt]);
+  const intro = seen !== st.startAt && !quick && v.now < st.startAt + 9000, pre = Math.ceil((st.startAt - v.now) / 1000), halt = S.practice && (intro || sheet === 'menu' || sheet === 'help'); useEffect(() => { pause(!!halt); }, [halt]);
   const out = v.out && v.o.outLimit ? Math.max(0, v.o.outLimit - v.out / 1000) : 0, warn = v.out && v.on ? { ic: 'warn', t: v.o.outLimit ? 'Takaisin rajan sisään! ' + Math.ceil(out) + ' s' : 'Olet rajan ulkopuolella', c: 'bad' } : null, goal = warn || (H.goal && H.goal(v)) || null, acts = (H.acts && v.role !== 'out' && H.acts(v)) || [], bag = (H.bag && H.bag(v)) || [], main = acts.filter(a => a.main).slice(0, 1), side = acts.filter(a => !main.includes(a));
   const tint = warn ? 'out' : (H.tint && H.tint(v)) || '';
   return html`<div class=${cx('play', 'r-' + v.role)}><${Motes} kind=${prefs.fx && !stage.slow ? H.motes : ''} /><div class=${cx('tint', tint)}></div>${H.Under ? html`<${H.Under} v=${v} />` : null}<div id="edge"></div>
     <div class="hud-top" ref=${top}><div class="hud-m"><${H.Top} v=${v} />${goal ? html`<div class=${cx('goal', goal.c)} key=${goal.k || goal.t.replace(/[\d:,.]+/g, '')}><${Ic} n=${goal.ic} s=${28} /><span>${goal.t}</span>${goal.b !== undefined ? html`<b class="num-f">${goal.b}</b>` : null}</div>` : null}</div>
-      <div class="hud-r"><${Round} i="menu" label="Valikko" onClick=${() => setSheet('menu')} />${st.o.chat === 'on' ? html`<${Round} i="chat" label="Keskustelu" n=${S.unread || 0} onClick=${() => setSheet('chat')} />` : null}${stage.free ? html`<${Round} i="locate" c="on" label="Takaisin minuun" onClick=${() => stage.map && stage.map.recentre()} />` : null}</div></div>
+      <div class="hud-r"><${Round} i="menu" label="Valikko" onClick=${() => setSheet('menu')} /><${Round} i="help" label="Mitä pelissä tehdään" onClick=${() => setSheet('help')} />${st.o.chat === 'on' ? html`<${Round} i="chat" label="Keskustelu" n=${S.unread || 0} onClick=${() => setSheet('chat')} />` : null}${stage.free ? html`<${Round} i="locate" c="on" label="Takaisin minuun" onClick=${() => stage.map && stage.map.recentre()} />` : null}<button type="button" class="went" aria-label=${'Olet liikkunut ' + fmtDist(S.m)} onClick=${press(() => setSheet('menu'))}><${Ic} n="shoe" s=${24} /><b class="num-f">${fmtDist(S.m)}</b></button></div></div>
     <div class="hud-low" ref=${low}><div class="hud-bl"><${Bag} list=${bag} />${S.practice ? html`<${Stick} />` : null}</div><div class="hud-br">${side.length ? html`<div class="acts">${side.map(a => html`<${Act} key=${a.id} a=${a} />`)}</div>` : null}${main.map(a => html`<${Act} key=${a.id} a=${a} />`)}</div></div>
     ${!S.online && !S.practice ? html`<div class="offline"><${Li} n="live" s=${18} />Yhteys katkesi, yritetään uudelleen</div>` : null}
     ${H.Over ? html`<${H.Over} v=${v} />` : null}<${Mini} /><${Tasks} /><${Claim} v=${v} />
     ${!intro && pre > 0 && pre < 6 ? html`<div class="count3" key=${pre}>${pre}</div>` : null}${intro ? html`<${Intro} v=${v} close=${() => setSeen(st.startAt)} />` : null}
-    ${sheet === 'menu' ? html`<${Drawer} close=${() => setSheet('')} />` : null}${sheet === 'chat' ? html`<${Chat} close=${() => setSheet('')} />` : null}</div>`;
+    ${sheet === 'menu' ? html`<${Drawer} close=${() => setSheet('')} />` : null}${sheet === 'chat' ? html`<${Chat} close=${() => setSheet('')} />` : null}${sheet === 'help' ? html`<${Help} m=${st.mode} close=${() => setSheet('')} />` : null}</div>`;
 }

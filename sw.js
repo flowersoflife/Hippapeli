@@ -1,14 +1,15 @@
 // Keeps one whole version of the game on the phone, so that it opens at once and without a connection, and so that files of two versions
 // never get mixed. tools/release.mjs writes the version and the list of files, with their checksums, between the marks.
 const { v, files } = /*list*/{
- "v": "77109684476a",
+ "v": "b5e9ceee4cf0",
  "files": {
   "app/bots.js": "fd94b3f2a96a",
   "app/game.js": "c6e48ae14044",
   "app/geo.js": "e127cc999079",
   "app/gps.js": "5f49b46b2080",
   "app/ground.js": "779775af64dc",
-  "app/host.js": "6eeee6827512",
+  "app/guide.js": "eab5a3c968eb",
+  "app/host.js": "3766a2b756f5",
   "app/main.js": "56dc700f1c2e",
   "app/map/lava.js": "a972a632feb4",
   "app/map/map.js": "ceb65b62c511",
@@ -33,9 +34,10 @@ const { v, files } = /*list*/{
   "app/stage.js": "6c081138eb41",
   "app/store.js": "f825b94dbeef",
   "app/ui/chat.js": "0dc12012dc92",
-  "app/ui/drawer.js": "c3c644b80bac",
-  "app/ui/end.js": "7f57fbcd0715",
-  "app/ui/gallery.js": "3070cf10f098",
+  "app/ui/drawer.js": "796cfc02b184",
+  "app/ui/end.js": "70d9c0d8b85b",
+  "app/ui/gallery.js": "2f4c223f00ae",
+  "app/ui/help.js": "acc3b1aad0ef",
   "app/ui/hud/avaruus.js": "46fa8f373119",
   "app/ui/hud/base.js": "855f41686377",
   "app/ui/hud/haamut.js": "eadbbb8e9792",
@@ -50,10 +52,10 @@ const { v, files } = /*list*/{
   "app/ui/hud/zombi.js": "7a7166f858a3",
   "app/ui/kit.js": "c9e5a1b677f0",
   "app/ui/lines.js": "b268ef201f67",
-  "app/ui/lobby.js": "266e1da7ec92",
+  "app/ui/lobby.js": "60fad96bb4e7",
   "app/ui/mini.js": "8b934bcf7ee6",
   "app/ui/motes.js": "1e041781bf14",
-  "app/ui/play.js": "ba8e65fd9268",
+  "app/ui/play.js": "7c913e276f67",
   "app/ui/say.js": "654cd833b004",
   "app/ui/scenes.js": "290a4e0c3668",
   "app/ui/settings.js": "19a50a76c2b4",
@@ -258,12 +260,12 @@ const { v, files } = /*list*/{
   "assets/icons/wrench.webp": "6046812d878d",
   "assets/icons/zombie.webp": "0877f6af6931",
   "css/base.css": "07857cf6f812",
-  "css/end.css": "1e0bfe2a4a7a",
-  "css/hud.css": "3e83d2a26885",
+  "css/end.css": "0d7d0fc6e276",
+  "css/hud.css": "0f56b862324e",
   "css/mini.css": "a9c3f1463e0e",
   "css/modes.css": "73e06efe48b1",
-  "css/play.css": "ce30e556eb11",
-  "css/screens.css": "6bae25d6e3d6",
+  "css/play.css": "b4db5d02ebe8",
+  "css/screens.css": "a58b92b8811c",
   "lib/maplibre-gl-worker.mjs": "fd8b754fbcb0",
   "lib/maplibre-gl.css": "f93fe18e5d97",
   "lib/maplibre-gl.mjs": "3088055b5d9d",
@@ -271,7 +273,7 @@ const { v, files } = /*list*/{
   "lib/preact.js": "72284e8e9079",
   "lib/qrcode.js": "ea91d7118a53",
   "manifest.webmanifest": "9781def2a25d",
-  "index.html": "f9b01072fd8d"
+  "index.html": "69cf1f0f63cb"
  }
 }/*list*/;
 const NAME = 'hippapeli-' + v, base = new URL('./', self.location).href;

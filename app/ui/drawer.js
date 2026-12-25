@@ -6,6 +6,7 @@ import { S, emit, mode, running, present, alive, nameOf, faceOf, stopGame, leave
 import { fmtDist } from '../util.js';
 import { Install } from './update.js';
 import { Pin } from './share.js';
+import { Guide } from './help.js';
 export const BASES = [['theme', 'Teema', 'palette'], ['osm', 'Tavallinen', 'map'], ['sat', 'Satelliitti', 'satellite'], ['topo', 'Maasto', 'tree'], ['light', 'Vaalea', 'bulb'], ['dark', 'Tumma', 'moon'], ['hum', 'Humanitaarinen', 'globe']];
 export function Own(){
   const [, redo] = useState(0), put = (k, v) => { setPref(k, v); redo(x => x + 1); emit('prefs', k); };
@@ -28,6 +29,6 @@ function People(){
 export function Drawer({ close, first = 'who' }){
   const [tab, set] = useState(first), [sure, ask] = useState(''), M = mode(), run = running();
   return html`<${Sheet} close=${close} c="drawer"><div class="tabs big" role="tablist">${[['who', 'users'], ['how', 'help'], ['own', 'gear']].map(([k, i]) => html`<button type="button" role="tab" aria-label=${{ who: 'Pelaajat', how: 'Ohjeet', own: 'Omat asetukset' }[k]} class=${tab === k ? 'on' : ''} onClick=${press(() => set(k))}><${Li} n=${i} s=${26} /></button>`)}</div>
-    ${tab === 'who' ? html`<${People} />` : tab === 'own' ? html`<${Own} />` : html`<h3 class="fd">${M.n}</h3><p class="lead">${M.tag}</p><ul class="how">${M.how.map(([ic, t]) => html`<li><${Ic} n=${ic} s=${34} /><span>${t}</span></li>`)}</ul>`}
+    ${tab === 'who' ? html`<${People} />` : tab === 'own' ? html`<${Own} />` : html`<h3 class="fd">${M.n}</h3><${Guide} m=${M.id} />`}
     ${run ? sure ? html`<p class="lead">${sure === 'stop' ? 'Päätetäänkö peli kaikilta?' : 'Poistutko kesken pelin?'}</p><div class="two"><${Btn} c="danger" onClick=${() => { close(); sure === 'stop' ? stopGame() : leaveRoom(); }}>${sure === 'stop' ? 'Päätä peli' : 'Poistu'}<//><${Btn} c="soft" onClick=${() => ask('')}>Jatka<//></div>` : html`<div class="two">${S.hosting && !S.practice ? html`<${Btn} c="soft" onClick=${() => ask('stop')}><${Li} n="flag" s=${20} />Päätä peli<//>` : null}<${Btn} c="soft" onClick=${() => S.practice ? (close(), leaveRoom()) : ask('leave')}><${Li} n="exit" s=${20} />Poistu<//></div>` : null}<//>`;
 }

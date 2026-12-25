@@ -6,7 +6,7 @@ import { stage, face } from '../stage.js';
 import { prefs } from '../store.js';
 import { icon } from './kit.js';
 import { zoneAt, zonePts } from '../geo.js';
-import { mmss, euro, num, clamp } from '../util.js';
+import { mmss, euro, num, clamp, fmtDist } from '../util.js';
 import { sfx } from '../sound.js';
 import { Scene } from './scenes.js';
 import { Confetti } from './motes.js';
@@ -16,21 +16,23 @@ import { CHECKPOINTS } from '../modes/laava.js';
 
 const ONE = { tehtävää: 'tehtävä', puremaa: 'purema', ruutua: 'ruutu', tainnutusta: 'tainnutus', korjausta: 'korjaus', nappausta: 'nappaus', pidätystä: 'pidätys' };
 const val = r => r.u === 'time' ? mmss(r.s * 1000) : r.u === 'loot' ? euro(r.s * 10000) : r.u === 'p' || r.u === 'pts' ? num(r.s) + ' p' : r.u === 'hp' ? html`${r.s} <${Ic} n="heart" s=${17} />` : num(r.s) + ' ' + (r.s === 1 && ONE[r.u] || r.u);
+const Went = ({ m }) => m >= 0 ? html`<small class="went-s"><${Ic} n="shoe" s=${17} />${fmtDist(m)}</small>` : null;   // metres moved, whatever else the mode counts
 const PODIUM = ['joulu', 'pommi', 'laava', 'haamut'];
 
 function Results({ show }){
   const st = S.st, M = mode(), res = st.res, won = res.win.includes(S.id), played = (st.ids || []).includes(S.id), order = [...res.rows].sort((a, b) => res.win.includes(b.id) - res.win.includes(a.id) || (a.k === b.k ? 0 : a.k < b.k ? -1 : 1) || b.s - a.s);
   const list = PODIUM.includes(M.id) && order.length > 2 ? [...res.rows].sort((a, b) => b.s - a.s) : order, pod = PODIUM.includes(M.id) && list.length > 2 && list[0].s > 0 ? [list[1], list[0], list[2]] : null, stars = (res.log || []).reduce((o, x) => { o[x.lv] = Math.max(o[x.lv] || 0, x.s); return o; }, {});
+  const went = r => Math.max(r.m ?? -1, r.id === S.id ? S.m : 0);
   const from = S.practice && M.id === 'laava' && [...CHECKPOINTS].reverse().find(n => n <= (res.lv || 0) + 1);
   const share = async () => { const url = location.origin + location.pathname, text = `Hippapeli, ${M.n}: ${res.title}${res.sub ? ' ' + res.sub : ''}`; if (navigator.share) { try { await navigator.share({ title: 'Hippapeli', text, url }); return; } catch (e) { if (e.name === 'AbortError') return; } } try { await navigator.clipboard.writeText(text + ' ' + url); toast('check', 'Tulos kopioitu', 'good'); } catch { toast('shrug', 'Jakaminen ei onnistunut'); } };
   return html`<div class=${cx('res', won ? 'won' : played && res.win.length ? 'lost' : '')}><div class="e-art"><${Scene} m=${M.id} /></div>${won && prefs.fx ? html`<${Confetti} />` : null}
-    <div class="e-in"><div class="e-head"><span class="e-ic"><${Ic} n=${won ? 'trophy' : M.ic} s=${won ? 118 : 104} /></span><h1 class="fd">${res.title}</h1><p>${res.sub}</p>${played ? html`<b class="e-you">${won ? 'Sinä voitit!' : res.win.length ? 'Ensi kerralla uudestaan!' : 'Hyvä peli!'}</b>` : null}</div>
+    <div class="e-in"><div class="e-head"><span class="e-ic"><${Ic} n=${won ? 'trophy' : M.ic} s=${won ? 118 : 104} /></span><h1 class="fd">${res.title}</h1><p>${res.sub}</p>${played ? html`<div class="e-me"><b class="e-you">${won ? 'Sinä voitit!' : res.win.length ? 'Ensi kerralla uudestaan!' : 'Hyvä peli!'}</b><b class="e-you far" aria-label="Liikuit"><${Ic} n="shoe" s=${24} />${fmtDist(S.m)}</b></div>` : null}</div>
       ${S.news.map(n => html`<div class="e-news"><${Ic} n="medal" s=${34} /><b>${n}</b></div>`)}
       ${res.bar ? html`<div class="tug big"><i class="tr" style=${{ width: (res.bar[0] + res.bar[1] ? res.bar[0] / (res.bar[0] + res.bar[1]) * 100 : 50) + '%' }}></i><b class="l num-f">${res.bar[0].toFixed(1).replace('.', ',')} %</b><b class="r num-f">${res.bar[1].toFixed(1).replace('.', ',')} %</b></div>` : null}
       ${res.log ? html`<div class="e-lv">${Object.keys(stars).length ? Object.entries(stars).map(([lv, s]) => html`<span class=${s ? 'ok' : 'no'}><b class="num-f">${lv}</b><i>${[1, 2, 3].map(k => html`<${Ic} n="star" s=${11} c=${k > s ? 'gone' : ''} />`)}</i></span>`) : null}</div>` : null}
       ${res.score !== undefined ? html`<div class="e-score"><small>Yhteensä</small><b class="fd">${num(res.score)}</b></div>` : null}
       ${pod ? html`<div class="pod">${pod.map((r, i) => html`<div class=${'pd p' + [2, 1, 3][i]}><${Face} av=${faceOf(r.id)} s=${[58, 76, 52][i]} ring=${['#cfd8e6', '#ffd23f', '#e09a5a'][i]} /><b>${nameOf(r.id).replace('Botti ', '')}</b><i><${Ic} n=${['silver', 'gold', 'bronze'][i]} s=${[34, 42, 30][i]} /><span class="num-f">${val(r)}</span></i></div>`)}</div>` : null}
-      <ul class="e-rows">${list.map((r, i) => { const R = M.roles[r.k], w = res.win.includes(r.id); return html`<li class=${cx(w && 'win', r.id === S.id && 'me')} key=${r.id}><b class="num-f">${pod ? i + 1 : ''}</b><${Face} av=${faceOf(r.id)} s=${40} ring=${w ? '#ffd23f' : 'transparent'} /><span><b>${nameOf(r.id)}</b>${R && !M.coop ? html`<small>${R.n}</small>` : null}</span>${w && !pod ? html`<${Ic} n="crown" s=${24} />` : null}<em class="num-f">${val(r)}</em></li>`; })}</ul>
+      <ul class="e-rows">${list.map((r, i) => { const R = M.roles[r.k], w = res.win.includes(r.id); return html`<li class=${cx(w && 'win', r.id === S.id && 'me')} key=${r.id}><b class="num-f">${pod ? i + 1 : ''}</b><${Face} av=${faceOf(r.id)} s=${40} ring=${w ? '#ffd23f' : 'transparent'} /><span><b>${nameOf(r.id)}</b>${R && !M.coop ? html`<small>${R.n}</small>` : null}</span>${w && !pod ? html`<${Ic} n="crown" s=${24} />` : null}<em class="num-f"><b>${val(r)}</b><${Went} m=${went(r)} /></em></li>`; })}</ul>
       ${res.aw && res.aw.length ? html`<h3 class="e-h">Palkinnot</h3><div class="e-aw">${res.aw.map(a => html`<div class="aw"><${Ic} n=${a.ic} s=${46} /><b>${a.t}</b><span><${Face} av=${faceOf(a.id)} s=${26} />${nameOf(a.id).replace('Botti ', '')}</span><small>${a.v}</small></div>`)}</div>` : null}
     </div>
     <div class="e-foot"><div class="e-b"><${Round} i="exit" label="Poistu" onClick=${leaveRoom} /><${Round} i="share" label="Jaa tulos" onClick=${share} />${film.id && film.who.size ? html`<${Btn} c="soft" onClick=${show}><${Li} n="play" s=${20} />Uusinta<//>` : null}</div>
